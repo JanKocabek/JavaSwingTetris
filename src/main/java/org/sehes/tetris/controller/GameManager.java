@@ -113,6 +113,7 @@ public class GameManager implements InputHandler {
                 break;
             }
         }
+        //render();
     }
 
     private void restartGame() {
@@ -147,14 +148,14 @@ public class GameManager implements InputHandler {
     private void movePiece(final DirectionFlag direction) {
         if (gameBoard.tryMovePiece(direction)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            render();
+            //render();
         }
     }
 
     private void rotatePiece(final RotationFlag rotate) {
         if (gameBoard.tryRotatePiece(rotate)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            render();
+            //render();
         }
     }
 
@@ -162,7 +163,7 @@ public class GameManager implements InputHandler {
         if (gameBoard.trySoftDrop()) {
             scoreMessenger.notifyObservers(new SoftDropEvent(1));
             lockDelay.checkDrop(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            render();
+            //render();
         }
     }
 
@@ -170,7 +171,7 @@ public class GameManager implements InputHandler {
         final var distance = gameBoard.tryHardDrop();
         if (distance > 0) {
             scoreMessenger.notifyObservers(new HardDropEvent(distance));
-            render();
+            //render();
         }
         lockClearAndScorePiece();
 
@@ -189,13 +190,13 @@ public class GameManager implements InputHandler {
                 setGameOver();
             }
 
-            render();
+            //render();
         }
     }
 
     private void toggleGhostPiece() {
         ghostType = ghostType.next();
-        render();
+        //render();
     }
 
     // =========================================================================
@@ -307,7 +308,7 @@ public class GameManager implements InputHandler {
         // spawnObservable.notify(generator.peekNext());
         trySpawnNewTetromino();
         isHoldLock = false;
-        render();
+        //render();
         stateManager.setState(PLAYING);
     }
 

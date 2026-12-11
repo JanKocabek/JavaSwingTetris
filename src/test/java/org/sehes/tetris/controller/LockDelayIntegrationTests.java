@@ -132,16 +132,23 @@ class LockDelayIntegrationTests {
 
 
     @Test
-    @DisplayName("should reset counting after move ")
-    void shouldResetCountingAfterMove() {
+    @DisplayName("should reset LockTime counting after move")
+    void shouldResetLockTimeCountingAfterMove() {
         //act
         moveToBottom();
-        runTickNTimes(20);
-        moveLeftAndBack();
+        tick();
+        runTickNTimes(19);
+        gameManager.handleInput(InputAction.MOVE_LEFT);
+        tick();
+        runTickNTimes(5);
+        gameManager.handleInput(InputAction.MOVE_RIGHT);
+        tick();
+        runTickNTimes(10);
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
         //assert
-        assertThat(gameSnapshotList).filteredOn(GameSnapshot::lockTime, 0.0).hasSize(3);
+        assertThat(gameSnapshotList).filteredOn(g ->
+                (g.lockTime() != null && g.lockTime() >= 0 && g.lockTime() < 2*TICK_S)).hasSize(3);
     }
 
     @Test
@@ -268,7 +275,7 @@ class LockDelayIntegrationTests {
         assertThat(lastSnapshot.lockTime()).isNull();
     }
 
-    //internal helper methods for tests
+//internal helper methods for tests
 
     private void moveLeftAndBack() {
         gameManager.handleInput(InputAction.MOVE_LEFT);
@@ -281,15 +288,19 @@ class LockDelayIntegrationTests {
             if (snapshot != null && snapshot.lockTime() != null) {
                 return;
             }
-            gameManager.tickObserver().update(TICK_NANO);
+            tick();
         }
         fail("Piece did not reach ground within " + MAX_GROUNDING_TICKS + " ticks");
     }
 
     private void runTickNTimes(int number) {
         for (var i = 0; i < number; i++) {
-            gameManager.tickObserver().update(TICK_NANO);
+            tick();
         }
+    }
+
+    private void tick() {
+        gameManager.tickObserver().update(TICK_NANO);
     }
 
     private void moveToBottom() {

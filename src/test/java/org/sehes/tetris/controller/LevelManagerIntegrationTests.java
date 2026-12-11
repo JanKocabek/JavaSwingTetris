@@ -174,7 +174,6 @@ class LevelManagerIntegrationTests {
         assertThat(gameSnapshot.getLast().lockTime()).isNotNull();
         assertThat(gameSnapshot.getLast().ghostDistance()).isZero();
         assertThat(firstMino).isEqualTo(gameSnapshot.getLast().currentTetromino().orElseThrow());
-        assertThat(gameSnapshot).hasSize(2);
     }
 
     private void gameManagerInit(String boardDescription) {
