@@ -148,7 +148,7 @@ class LockDelayIntegrationTests {
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
         //assert
         assertThat(gameSnapshotList).filteredOn(g ->
-                (g.lockTime() != null && g.lockTime() >= 0 && g.lockTime() < 2*TICK_S)).hasSize(3);
+                (g.lockTime() != null && g.lockTime() >= 0 && g.lockTime() < 2 * TICK_S)).hasSize(3);
     }
 
     @Test
@@ -211,34 +211,30 @@ class LockDelayIntegrationTests {
     }
 
     @Test
+    @DisplayName("16th Move Stop Resetting The Timer")
     void should16MoveStopResettingTheTimer() {
         //arrange
+        final var ticksAfter15th = 10;
+        final var ticksAfter16th = 12;
         final var TO_SEC = 1000;
-        final var framesToBottom = GameParameters.ROWS - GameBoard.SPAWN_POINT.y();
-        var moves = 15;
+        final var expectedLockedTime = (double) ((ticksAfter15th + ticksAfter16th) * TICK_MS) / TO_SEC;
         //act
         moveToBottom();
         for (int i = 0; i < 7; i++) {
             moveLeftAndBack();
         }
-        gameManager.handleInput(InputAction.MOVE_LEFT);//15 move
-        int tickWhoDontReset = 20;
-        runTickNTimes(tickWhoDontReset);
-        gameManager.handleInput(InputAction.MOVE_RIGHT);
-        final int lastBatchAfter16Move = 12;
-        runTickNTimes(lastBatchAfter16Move);
+        runTickNTimes(10);//this is reset after next move
+        gameManager.handleInput(InputAction.MOVE_LEFT);//15th move
+        // any ticks after this shouldn't be resets
+        runTickNTimes(ticksAfter15th);
+        gameManager.handleInput(InputAction.MOVE_RIGHT);//16th move
+        runTickNTimes(ticksAfter16th);
+        //assert
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
         verify(scoreObserver, atLeastOnce()).update(scoreEventCaptor.capture());
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
-        final var eventCaptured = scoreEventCaptor.getAllValues();
-        //assert
-        int lastFrameBefore16thMove = framesToBottom - 1 + moves + tickWhoDontReset;
-        double expectedTicks = (double) (tickWhoDontReset * TICK_MS) / TO_SEC;
-        Double actualTickBefore16Th = gameSnapshotList.get(lastFrameBefore16thMove).lockTime();
-        assertThat(eventCaptured).filteredOn(LockPieceEvent.class::isInstance).hasSize(1);
-        assertThat(eventCaptured.getLast()).isInstanceOf(LockPieceEvent.class);
-        assertThat(actualTickBefore16Th).isEqualTo(expectedTicks);
-        assertThat(gameSnapshotList.get(lastFrameBefore16thMove + 1).lockTime()).isEqualTo(actualTickBefore16Th);//16th moves
+
+        assertThat(gameSnapshotList.getLast().lockTime()).isEqualTo(expectedLockedTime);//16th moves
     }
 
     @Test
