@@ -266,6 +266,7 @@ class LockDelayIntegrationTests {
         moveToBottom();
         runTickNTimes(20);
         gameManager.handleInput(InputAction.HOLD);
+        tick();//result of action is always see after tick;
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
         final var lastSnapshot = gameSnapshotList.getLast();
