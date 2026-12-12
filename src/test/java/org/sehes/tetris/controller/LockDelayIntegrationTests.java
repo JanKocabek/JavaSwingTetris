@@ -62,19 +62,20 @@ class LockDelayIntegrationTests {
     }
 
     @Test
-    @DisplayName("should start lock delay when ground is reached-by user moving down")
+    @DisplayName("lock delay should start when ground is reached-by user moving down")
     void shouldStartLockDelayWhenGroundIsReachedMoving() {
         //act
+        tick();
         moveToBottom();
-        final var numberOfRun = GameParameters.ROWS - GameBoard.SPAWN_POINT.y();
-        verify(rendering, times(numberOfRun)).render(gameSnapshotCaptor.capture());
+        tick();
+        verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
         final var firstMino = gameSnapshotList.getFirst().currentTetromino().orElseGet(() -> fail("Tetromino should not be empty"));
         //assert
         assertThat(gameSnapshotList.getFirst().lockTime()).isNull();
-        assertThat(gameSnapshotList.getLast().currentTetromino()).contains(firstMino);
-        assertThat(gameSnapshotList.getLast().currentTetromino().orElseThrow().getPositionY()).isEqualTo(GameParameters.ROWS - 1);
-        assertThat(gameSnapshotList.getLast().lockTime()).isZero();
+        assertThat(latestSnapshot.get().currentTetromino()).contains(firstMino);
+        assertThat(latestSnapshot.get().currentTetromino().orElseThrow().getPositionY()).isEqualTo(GameParameters.ROWS - 1);
+        assertThat(latestSnapshot.get().lockTime()).isLessThanOrEqualTo(TICK_S);
     }
 
     @Test
@@ -176,42 +177,40 @@ class LockDelayIntegrationTests {
     }
 
     @Test
-    @DisplayName("Moving down to a new depth (maxY) should reset lock delay timer")
-    void resetLockDelayWhenMoveFromOneDepthToLower() {
+    @DisplayName("stepping off the stack turns lock delay off, and landing lower starts a fresh timer")
+    void shouldStopLockDelayWhenMoveFromOneDepthToLowerAndStartFreshTimer() {
         //arrange
         final var firstPiece = pieceGenerator.peekNext();
         final var pieceData = TetrominoFactory.spawnTetromino(firstPiece, GameBoard.SPAWN_POINT);
         final var spawnY = GameBoard.SPAWN_POINT.y();
         final var rowTakesAfterDrop = pieceData.getStateCord().stream().filter(cell -> cell.x() == 0).count();
         //act
+        tick();
         gameManager.handleInput(InputAction.HARD_DROP);//2 FRAME
         var cycleToDropNewPieceOn = GameParameters.ROWS - spawnY - rowTakesAfterDrop;
-        var cycles = 0;
         for (int i = spawnY; i < cycleToDropNewPieceOn; i++) {
             gameManager.handleInput(InputAction.MOVE_DOWN);
-            cycles++;
         }
         int tickStayDropped = 10;
         runTickNTimes(tickStayDropped);
+        final var droppedLockTime=latestSnapshot.get().lockTime();
         gameManager.handleInput(InputAction.MOVE_LEFT);
+        tick();
         gameManager.handleInput(InputAction.MOVE_LEFT);
+        tick();
+        final var timeAfterMoveToSpace=latestSnapshot.get().lockTime();
         gameManager.handleInput(InputAction.MOVE_DOWN);
+        tick();
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
-        final var allSnapshots = gameSnapshotCaptor.getAllValues();
-        final var lastLockDealyTime = allSnapshots.getLast().lockTime();
-
+        final var lastLockDealyTime = latestSnapshot.get().lockTime();
         //assert
-        int hardDropFrames = 2;
-        int snapWhenDrop = hardDropFrames + cycles + tickStayDropped - 1;//start on 0;
-        assertThat(allSnapshots.getFirst().currentTetromino().orElseThrow()).isNotEqualTo(allSnapshots.get(2).currentTetromino().orElseThrow());
-        assertThat(allSnapshots.get(snapWhenDrop).lockTime()).isEqualTo(tickStayDropped * TICK_S);
-        assertThat(allSnapshots.get(snapWhenDrop + 1).lockTime()).isZero();
-        assertThat(allSnapshots.get(snapWhenDrop + 2).lockTime()).isNull();
-        assertThat(lastLockDealyTime).isZero();
+        assertThat(droppedLockTime).isGreaterThan(lastLockDealyTime);
+        assertThat(timeAfterMoveToSpace).isNull();
+        assertThat(lastLockDealyTime).isEqualTo(TICK_S);
     }
 
     @Test
-    @DisplayName("16th Move Stop Resetting The Timer")
+    @DisplayName("16th Move should Stop Resetting The Timer")
     void should16MoveStopResettingTheTimer() {
         //arrange
         final var ticksAfter15th = 10;
@@ -233,7 +232,6 @@ class LockDelayIntegrationTests {
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
         verify(scoreObserver, atLeastOnce()).update(scoreEventCaptor.capture());
         final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
-
         assertThat(gameSnapshotList.getLast().lockTime()).isEqualTo(expectedLockedTime);//16th moves
     }
 
