@@ -10,6 +10,7 @@ import org.sehes.tetris.model.level.LevelManager;
 import org.sehes.tetris.model.score.ScoreEvent;
 import org.sehes.tetris.model.score.ScoreMessenger;
 import org.sehes.tetris.testUtil.SpecificPieceGenerator;
+import org.sehes.tetris.testUtil.UtilForTests;
 import org.sehes.tetris.view.Rendering;
 
 import java.util.function.Supplier;
@@ -65,6 +66,11 @@ class GameManagerBuilder {
         return this;
     }
 
+    GameManagerBuilder setGameBoardSupplier(String boardDescription) {
+        this.gameBoardSupplier = () -> UtilForTests.prepareBoard(boardDescription);
+        return this;
+    }
+
     GameManager build() {
         return new GameManager(stateManager, scoreMessenger, generator, loop, render, levelManager, gameBoardSupplier);
     }
@@ -86,22 +92,22 @@ class GameManagerBuilder {
     private static class dummyGameLoop implements GameLoop {
         @Override
         public void start() {
-
+            //dummy
         }
 
         @Override
         public void stop() {
-
+//dummy
         }
 
         @Override
         public void restart() {
-
+//dummy
         }
 
         @Override
         public void resume() {
-
+//dummy
         }
 
         @Override

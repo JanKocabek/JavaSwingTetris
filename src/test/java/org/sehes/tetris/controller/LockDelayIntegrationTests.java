@@ -3,6 +3,7 @@ package org.sehes.tetris.controller;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -14,11 +15,11 @@ import org.sehes.tetris.config.GameParameters;
 import org.sehes.tetris.controller.input.InputAction;
 import org.sehes.tetris.model.GameBoard;
 import org.sehes.tetris.model.GameSnapshot;
-import org.sehes.tetris.model.TetrominoFactory;
 import org.sehes.tetris.model.TetrominoType;
 import org.sehes.tetris.model.generator.PieceGenerator;
 import org.sehes.tetris.model.score.LockPieceEvent;
 import org.sehes.tetris.model.score.ScoreEvent;
+import org.sehes.tetris.testUtil.UtilForTests;
 import org.sehes.tetris.view.Rendering;
 
 import java.util.concurrent.TimeUnit;
@@ -47,19 +48,19 @@ class LockDelayIntegrationTests {
     void setUp() {
         when(pieceGenerator.getNextPiece()).thenReturn(TetrominoType.T);
         when(pieceGenerator.peekNext()).thenReturn(TetrominoType.T);
-        gameManager = GameManagerBuilder.create()
-                .addScoreObserver(scoreObserver)
-                .setGenerator(pieceGenerator)
-                .setRender(rendering)
-                .build();
-        gameManager.handleInput(InputAction.CONFIRM);
-
 
         doAnswer(invocation -> {
             latestSnapshot.set(invocation.getArgument(0));
             return null;
         }).when(rendering).render(any());
     }
+
+    @Nested
+    class StandardBoardTests {
+        @BeforeEach
+        void startStandardGame() {
+            startGame();
+        }
 
     @Test
     @DisplayName("lock delay should start when ground is reached-by user moving down")
@@ -177,39 +178,6 @@ class LockDelayIntegrationTests {
     }
 
     @Test
-    @DisplayName("stepping off the stack turns lock delay off, and landing lower starts a fresh timer")
-    void shouldStopLockDelayWhenMoveFromOneDepthToLowerAndStartFreshTimer() {
-        //arrange
-        final var firstPiece = pieceGenerator.peekNext();
-        final var pieceData = TetrominoFactory.spawnTetromino(firstPiece, GameBoard.SPAWN_POINT);
-        final var spawnY = GameBoard.SPAWN_POINT.y();
-        final var rowTakesAfterDrop = pieceData.getStateCord().stream().filter(cell -> cell.x() == 0).count();
-        //act
-        tick();
-        gameManager.handleInput(InputAction.HARD_DROP);//2 FRAME
-        var cycleToDropNewPieceOn = GameParameters.ROWS - spawnY - rowTakesAfterDrop;
-        for (int i = spawnY; i < cycleToDropNewPieceOn; i++) {
-            gameManager.handleInput(InputAction.MOVE_DOWN);
-        }
-        int tickStayDropped = 10;
-        runTickNTimes(tickStayDropped);
-        final var droppedLockTime=latestSnapshot.get().lockTime();
-        gameManager.handleInput(InputAction.MOVE_LEFT);
-        tick();
-        gameManager.handleInput(InputAction.MOVE_LEFT);
-        tick();
-        final var timeAfterMoveToSpace=latestSnapshot.get().lockTime();
-        gameManager.handleInput(InputAction.MOVE_DOWN);
-        tick();
-        verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
-        final var lastLockDealyTime = latestSnapshot.get().lockTime();
-        //assert
-        assertThat(droppedLockTime).isGreaterThan(lastLockDealyTime);
-        assertThat(timeAfterMoveToSpace).isNull();
-        assertThat(lastLockDealyTime).isEqualTo(TICK_S);
-    }
-
-    @Test
     @DisplayName("16th Move should Stop Resetting The Timer")
     void should16MoveStopResettingTheTimer() {
         //arrange
@@ -269,8 +237,62 @@ class LockDelayIntegrationTests {
         assertThat(lastSnapshot.currentTetromino().get().getPositionY()).isEqualTo(GameBoard.SPAWN_POINT.y());
         assertThat(lastSnapshot.lockTime()).isNull();
     }
+    }
+
+    @Nested
+    class CustomBoardTests {
+        @Test
+        @DisplayName("stepping off the stack turns lock delay off, and landing lower starts a fresh timer")
+        void shouldStopLockDelayWhenMoveFromOneDepthToLowerAndStartFreshTimer() {
+            //arrange
+            final var board = """
+                    ####I#####
+                    ###III####
+                    """;
+            final String boardDescription = UtilForTests.CreateFullBoardDescription(board);
+            startGame(boardDescription);
+            //act
+            tick();
+            moveToBottom(19);
+            int tickStayDropped = 10;
+            runTickNTimes(tickStayDropped);
+            final var droppedLockTime = latestSnapshot.get().lockTime();
+            gameManager.handleInput(InputAction.MOVE_LEFT);
+            tick();
+            gameManager.handleInput(InputAction.MOVE_LEFT);
+            tick();
+            final var timeAfterMoveToSpace = latestSnapshot.get().lockTime();
+            gameManager.handleInput(InputAction.MOVE_DOWN);
+            tick();
+            verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
+            final var lastLockDealyTime = latestSnapshot.get().lockTime();
+            //assert
+            assertThat(droppedLockTime).isGreaterThan(lastLockDealyTime);
+            assertThat(timeAfterMoveToSpace).isNull();
+            assertThat(lastLockDealyTime).isEqualTo(TICK_S);
+        }
+    }
 
 //internal helper methods for tests
+
+    private GameManagerBuilder baseBuilder() {
+        return GameManagerBuilder.create()
+                .addScoreObserver(scoreObserver)
+                .setGenerator(pieceGenerator)
+                .setRender(rendering);
+    }
+
+    private void startGame() {
+        gameManager = baseBuilder().build();
+        gameManager.handleInput(InputAction.CONFIRM);
+    }
+
+    private void startGame(String boardDescription) {
+        gameManager = baseBuilder()
+                .setGameBoardSupplier(boardDescription)
+                .build();
+        gameManager.handleInput(InputAction.CONFIRM);
+    }
 
     private void moveLeftAndBack() {
         gameManager.handleInput(InputAction.MOVE_LEFT);
@@ -300,6 +322,12 @@ class LockDelayIntegrationTests {
 
     private void moveToBottom() {
         for (int i = GameBoard.SPAWN_POINT.y(); i < GameParameters.ROWS; i++) {
+            gameManager.handleInput(InputAction.MOVE_DOWN);
+        }
+    }
+
+    private void moveToBottom(int lastRow) {
+        for (int i = GameBoard.SPAWN_POINT.y(); i <= lastRow; i++) {
             gameManager.handleInput(InputAction.MOVE_DOWN);
         }
     }
