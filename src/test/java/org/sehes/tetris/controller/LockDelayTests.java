@@ -77,8 +77,9 @@ class LockDelayTests {
     void testLockTimerResetAfterMove() {
         lockDelay.setFor(TetrominoFactory.spawnTetromino(TetrominoType.T, new Coordinate(4, 21)));
         lockDelay.setLockModeOn();
+        final var time = TimeUnit.MILLISECONDS.toNanos(500);
         //Act
-        lockDelay.onTick(500);
+        lockDelay.onTick(time);
         lockDelay.checkMove(21, true);
         //asser
         assertThat(lockDelay).extracting("delayLockAccumulator").isEqualTo(0L);

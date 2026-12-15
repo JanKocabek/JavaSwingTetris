@@ -50,12 +50,34 @@ class SpawnMinoTests {
                 .isEqualTo(spawnY);
     }
 
+    @Test
+    @DisplayName("Gravity consumes each interval and preserves the remaining elapsed time")
+    void gravityConsumesIntervalsAndPreservesRemainder() {
+        final int spawnY = GameBoard.SPAWN_POINT.y();
+
+        gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(2500));
+        assertThat(currentTetrominoY()).isEqualTo(spawnY + 2);
+
+        gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(499));
+        assertThat(currentTetrominoY()).isEqualTo(spawnY + 2);
+
+        gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(1));
+        assertThat(currentTetrominoY()).isEqualTo(spawnY + 3);
+    }
+
     private void accumulateAndPutHold(int duration) {
         // Act 1: Tick 900ms — almost enough for gravity, piece remains at spawn
         gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(duration));
 
         // Act 2: Swap/hold the piece
         gameManager.handleInput(InputAction.HOLD);
+    }
+
+    private int currentTetrominoY() {
+        return latestSnapshot.get()
+                .currentTetromino()
+                .orElseThrow()
+                .getPositionY();
     }
 
     @Test
