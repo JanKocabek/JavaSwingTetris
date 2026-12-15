@@ -113,7 +113,7 @@ public class GameManager implements InputHandler {
                 break;
             }
         }
-        //render();
+      
     }
 
     private void restartGame() {
@@ -148,14 +148,14 @@ public class GameManager implements InputHandler {
     private void movePiece(final DirectionFlag direction) {
         if (gameBoard.tryMovePiece(direction)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            //render();
+          
         }
     }
 
     private void rotatePiece(final RotationFlag rotate) {
         if (gameBoard.tryRotatePiece(rotate)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            //render();
+          
         }
     }
 
@@ -163,7 +163,7 @@ public class GameManager implements InputHandler {
         if (gameBoard.trySoftDrop()) {
             scoreMessenger.notifyObservers(new SoftDropEvent(1));
             lockDelay.checkDrop(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-            //render();
+          
         }
     }
 
@@ -171,7 +171,7 @@ public class GameManager implements InputHandler {
         final var distance = gameBoard.tryHardDrop();
         if (distance > 0) {
             scoreMessenger.notifyObservers(new HardDropEvent(distance));
-            //render();
+          
         }
         lockClearAndScorePiece();
 
@@ -190,13 +190,13 @@ public class GameManager implements InputHandler {
                 setGameOver();
             }
 
-            //render();
+          
         }
     }
 
     private void toggleGhostPiece() {
         ghostType = ghostType.next();
-        //render();
+      
     }
 
     // =========================================================================
@@ -304,11 +304,11 @@ public class GameManager implements InputHandler {
         setAndNotifyHoldMino(null);
         gameBoard = gameBoardSupplier.get();
         generator.startNewQueue();
-        //TODO: unlock this when tehre will be implemented time delay to show first piece before game start
+        //TODO: unlock this when there will be implemented time delay to show first piece before game start
         // spawnObservable.notify(generator.peekNext());
         trySpawnNewTetromino();
         isHoldLock = false;
-        //render();
+      
         stateManager.setState(PLAYING);
     }
 
