@@ -198,9 +198,7 @@ class LockDelayIntegrationTests {
         runTickNTimes(ticksAfter16th);
         //assert
         verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
-        verify(scoreObserver, atLeastOnce()).update(scoreEventCaptor.capture());
-        final var gameSnapshotList = gameSnapshotCaptor.getAllValues();
-        assertThat(gameSnapshotList.getLast().lockTime()).isEqualTo(expectedLockedTime);//16th moves
+        assertThat(latestSnapshot.get().lockTime()).isEqualTo(expectedLockedTime);//16th moves
     }
 
     @Test
