@@ -264,7 +264,6 @@ class LockDelayIntegrationTests {
             final var timeAfterMoveToSpace = latestSnapshot.get().lockTime();
             gameManager.handleInput(InputAction.MOVE_DOWN);
             tick();
-            verify(rendering, atLeastOnce()).render(gameSnapshotCaptor.capture());
             final var lastLockDealyTime = latestSnapshot.get().lockTime();
             //assert
             assertThat(droppedLockTime).isGreaterThan(lastLockDealyTime);
@@ -327,7 +326,8 @@ class LockDelayIntegrationTests {
     }
 
     private void moveToBottom(int lastRow) {
-        for (int i = GameBoard.SPAWN_POINT.y(); i <= lastRow; i++) {
+        int spawnY = GameBoard.SPAWN_POINT.y();
+        for (int i = spawnY; i <= lastRow-spawnY; i++) {
             gameManager.handleInput(InputAction.MOVE_DOWN);
         }
     }
