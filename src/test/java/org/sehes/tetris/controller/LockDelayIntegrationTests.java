@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.Fail.fail;
 import static org.mockito.Mockito.*;
 
@@ -259,12 +260,16 @@ class LockDelayIntegrationTests {
             tick();
             gameManager.handleInput(InputAction.MOVE_LEFT);
             tick();
+            final var distanceOffStack=latestSnapshot.get().ghostDistance();
             final var timeAfterMoveToSpace = latestSnapshot.get().lockTime();
             gameManager.handleInput(InputAction.MOVE_DOWN);
             tick();
-            final var lastLockDealyTime = latestSnapshot.get().lockTime();
+            GameSnapshot lastSnapshot = latestSnapshot.get();
+            final var lastLockDealyTime = lastSnapshot.lockTime();
             //assert
-            assertThat(droppedLockTime).isGreaterThan(lastLockDealyTime);
+            assertThat(distanceOffStack).isGreaterThan(0);
+            assertThat(lastSnapshot.ghostDistance()).isZero();
+            assertThat(droppedLockTime).isCloseTo(tickStayDropped*TICK_S,within(1e-9));
             assertThat(timeAfterMoveToSpace).isNull();
             assertThat(lastLockDealyTime).isEqualTo(TICK_S);
         }
