@@ -323,6 +323,8 @@ public class GameManager implements InputHandler {
     }
 
     private void setGameOver() {
+        //TODO: in futhure need to be remove when game loopwouldn't be stop on gameOver
+        render();
         gameLoop.stop();
         stateManager.setState(GAME_OVER);
     }
