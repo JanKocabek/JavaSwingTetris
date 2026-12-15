@@ -6,18 +6,39 @@ import org.sehes.tetris.model.TetrominoType;
 import java.awt.*;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.EnumMap;
 
 public final class AssetsManager {
     private final EnumMap<TetrominoType, BufferedImage> tetrominoTiles;
     private final EnumMap<GhostType, BufferedImage> ghostTiles;
     private final EnumMap<TetrominoType, BufferedImage> previewTiles;
+    private Font ps2pFont = null;
 
     public AssetsManager(RenderingHints hints) {
         final MinoBlock block = new MinoBlock(Config.BLOCK_SIZE, Config.BLOCK_THICKNESS);
         tetrominoTiles = prepareMinoTiles(block, hints);
         ghostTiles = prepareGhostTiles(hints);
         previewTiles = prepareMinoTiles(block, hints, Config.PREVIEW_BLOCK_SIZE);
+    }
+
+    public Font getPS2PFont() {
+        return ps2pFont != null ? ps2pFont : loadPS2PFont();
+    }
+
+    private Font loadPS2PFont() {
+        String font = "PressStart2P-Regular.ttf";
+        try (
+                InputStream is = AssetsManager.class.getClassLoader().getResourceAsStream(font)) {
+            if (is == null) {
+                throw new IllegalStateException("Not found %s".formatted(font));
+            }
+            ps2pFont = Font.createFont(Font.TRUETYPE_FONT, is);
+            return ps2pFont;
+        } catch (IOException | FontFormatException e) {
+            throw new IllegalStateException("unable to create Font %s%n %s".formatted(font, e));
+        }
     }
 
     private EnumMap<TetrominoType, BufferedImage> prepareMinoTiles(MinoBlock block, RenderingHints hints) {
@@ -38,10 +59,10 @@ public final class AssetsManager {
         final var DASH_THICKNESS = 1f;
         final float[] dashPattern = {10.0f, 10.0f};
         final var dashStroke = new BasicStroke(DASH_THICKNESS, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, dashPattern, 0.0f);
-        final var ghostTiles = new EnumMap<GhostType, BufferedImage>(GhostType.class);
-        ghostTiles.put(GhostType.FULL, createGhostTile(hints, BASIC_THICKNESS, new BasicStroke(BASIC_THICKNESS), Color.WHITE));
-        ghostTiles.put(GhostType.DASH, createGhostTile(hints, DASH_THICKNESS, dashStroke, Color.WHITE));
-        return ghostTiles;
+        final var gTiles = new EnumMap<GhostType, BufferedImage>(GhostType.class);
+        gTiles.put(GhostType.FULL, createGhostTile(hints, BASIC_THICKNESS, new BasicStroke(BASIC_THICKNESS), Color.WHITE));
+        gTiles.put(GhostType.DASH, createGhostTile(hints, DASH_THICKNESS, dashStroke, Color.WHITE));
+        return gTiles;
     }
 
     private BufferedImage createMinoTile(TetrominoType type, MinoBlock block, RenderingHints hints, int tileSize) {

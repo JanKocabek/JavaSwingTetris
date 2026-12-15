@@ -29,14 +29,15 @@ import java.util.logging.Logger;
 
 public class App {
     private static final Logger LOGGER = Logger.getLogger(App.class.getName());
+    //loading resources
+    private final RenderingHints qualityRenderingHints = RenderingHintsFactory.qualityRenderingHints();
+    private final AssetsManager assetsManager = new AssetsManager(qualityRenderingHints);
     private final GameStateManager stateManager = new GameStateManager(GameState.INIT);
     private final InputMapper inputMapper = new InputMapper(KeyMap.createDefault());
     private final ScoreManager scoreManager = new ScoreManager();
     private final ScoreMessenger scoreMessenger = new ScoreMessenger();
     private final PieceGenerator pieceGenerator = new SevenBagGenerator();
     private final GameLoop gameLoop = new SwingTimerGameLoop();
-    private final RenderingHints qualityRenderingHints = RenderingHintsFactory.qualityRenderingHints();
-    private final AssetsManager assetsManager = new AssetsManager(qualityRenderingHints);
     private final Painter<GameSnapshot> tetrisPainter = new TetrisDrawingHandler(qualityRenderingHints, assetsManager);
     private final Painter<TetrominoType> previewPainter = new PreviewDrawingHandler(qualityRenderingHints, assetsManager);
     private final LevelManager levelManager = new LevelManager();
@@ -44,8 +45,11 @@ public class App {
     public App() {
 
     }
-
     public void run() {
+        Font f=assetsManager.getPS2PFont();
+        if(f!=null){
+            LOGGER.info("font was successfully loaded");
+        }
         final var gui = GuiFactory.assembly(tetrisPainter, previewPainter);
         final GameManager gameManager = new GameManager(stateManager, scoreMessenger, pieceGenerator, gameLoop, gui.canvas(), levelManager, GameBoard::new);
         final InputRouter inputReceiver = new InputRouterImpl(inputMapper, gameManager, gui.exitAction());
