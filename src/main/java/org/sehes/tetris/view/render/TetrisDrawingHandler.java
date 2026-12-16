@@ -45,13 +45,13 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     @Override
     public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
         if (snapshot == null) {
-            drawTwoLineOverlayText(g, width, height, "PRESS", "ENTER", START_COLOR);
+            drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.VERTICAL, "PRESS", "ENTER");
             return;
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
-            case PAUSED -> drawOneLineOverlayText(g, width, height, "PAUSE", FONT_CREAM);
-            case GAME_OVER -> drawHorizontalOverlayText(g, width, height, FONT_CREAM, "GAME", "OVER");
+            case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "PAUSE");
+            case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "GAME", "OVER");
             default -> {//skip
             }
         }
@@ -151,18 +151,6 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         g2d.dispose();
         return image;
-    }
-
-    private void drawOneLineOverlayText(Graphics2D g, int width, int height, String text, Color textColor) {
-        drawOverlayText(g, width, height, textColor, OverlayTextLayout.VERTICAL, text);
-    }
-
-    private void drawTwoLineOverlayText(Graphics2D g, int width, int height, String firstLine, String secondLine, Color textColor) {
-        drawOverlayText(g, width, height, textColor, OverlayTextLayout.VERTICAL, firstLine, secondLine);
-    }
-
-    private void drawHorizontalOverlayText(Graphics2D g, int width, int height, Color textColor, String... parts) {
-        drawOverlayText(g, width, height, textColor, OverlayTextLayout.HORIZONTAL, parts);
     }
 
     private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
