@@ -19,9 +19,13 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
-    public static final Color FONT_CREAM = new Color(255, 243, 176);
+    private static final Color FONT_CREAM = new Color(255, 243, 176);
+    private static final Color START_COLOR = new Color(250, 187, 100);
+    private static final Color SHADOW_FONT_C = new Color(0, 0, 0, 180);// semi-transparent black
     private static final int OVERLAY_TEXT_GAP = 10;
-    public static final float OVERLAY_FONT_S = 46f;
+    private static final int OVERLAY_TEXT_SHADOW_OFFSET = 2;
+    private static final float OVERLAY_FONT_S = 48f;
+    private enum OverlayTextLayout { HORIZONTAL, VERTICAL }
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
@@ -41,12 +45,13 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     @Override
     public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
         if (snapshot == null) {
+            drawTwoLineOverlayText(g, width, height, "PRESS", "ENTER", START_COLOR);
             return;
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
-            case PAUSED -> drawOverlayText(g, width, height, "PAUSE");
-            case GAME_OVER -> drawOverlayText(g, width, height, "GAME", "OVER");
+            case PAUSED -> drawOneLineOverlayText(g, width, height, "PAUSE", FONT_CREAM);
+            case GAME_OVER -> drawHorizontalOverlayText(g, width, height, FONT_CREAM, "GAME", "OVER");
             default -> {//skip
             }
         }
@@ -148,29 +153,85 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return image;
     }
 
-    private void drawOverlayText(Graphics2D g, int width, int height, String... parts) {
+    private void drawOneLineOverlayText(Graphics2D g, int width, int height, String text, Color textColor) {
+        drawOverlayText(g, width, height, textColor, OverlayTextLayout.VERTICAL, text);
+    }
+
+    private void drawTwoLineOverlayText(Graphics2D g, int width, int height, String firstLine, String secondLine, Color textColor) {
+        drawOverlayText(g, width, height, textColor, OverlayTextLayout.VERTICAL, firstLine, secondLine);
+    }
+
+    private void drawHorizontalOverlayText(Graphics2D g, int width, int height, Color textColor, String... parts) {
+        drawOverlayText(g, width, height, textColor, OverlayTextLayout.HORIZONTAL, parts);
+    }
+
+    private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
+        if (parts.length == 0) {
+            return;
+        }
         Graphics2D overlayGraphics = (Graphics2D) g.create();
         try {
             overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
             overlayGraphics.setFont(overlayFont);
-            overlayGraphics.setColor(FONT_CREAM);
 
             FontMetrics fm = overlayGraphics.getFontMetrics();
-            int totalWidth = 0;
-            for (String part : parts) {
-                totalWidth += fm.stringWidth(part);
-            }
-            totalWidth += OVERLAY_TEXT_GAP * (parts.length - 1);
-
-            int x = (width - totalWidth) / 2;
-            int baseline = (height - fm.getHeight()) / 2 + fm.getAscent();
-            for (String part : parts) {
-                overlayGraphics.drawString(part, x, baseline);
-                x += fm.stringWidth(part) + OVERLAY_TEXT_GAP;
-            }
+            drawOverlayTextParts(overlayGraphics, width, height, textColor, layout, fm, parts);
         } finally {
             overlayGraphics.dispose();
         }
+    }
+
+    private void drawOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                      OverlayTextLayout layout, FontMetrics fm, String[] parts) {
+        if (layout == OverlayTextLayout.HORIZONTAL) {
+            drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
+        } else {
+            drawVerticalOverlayTextParts(g, width, height, textColor, fm, parts);
+        }
+    }
+
+    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                                 FontMetrics fm, String[] parts) {
+        int x = (width - getTotalTextWidth(fm, parts)) / 2;
+        int baseline = getCenteredBaseline(height, fm);
+        for (String part : parts) {
+            drawOverlayTextPart(g, part, x, baseline, textColor);
+            x += fm.stringWidth(part) + OVERLAY_TEXT_GAP;
+        }
+    }
+
+    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                               FontMetrics fm, String[] parts) {
+        int totalHeight = getTotalTextHeight(fm, parts.length);
+        int baseline = (height - totalHeight) / 2 + fm.getAscent();
+        for (String part : parts) {
+            int x = (width - fm.stringWidth(part)) / 2;
+            drawOverlayTextPart(g, part, x, baseline, textColor);
+            baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
+        }
+    }
+
+    private int getTotalTextWidth(FontMetrics fm, String[] parts) {
+        int totalWidth = OVERLAY_TEXT_GAP * (parts.length - 1);
+        for (String part : parts) {
+            totalWidth += fm.stringWidth(part);
+        }
+        return totalWidth;
+    }
+
+    private int getTotalTextHeight(FontMetrics fm, int lineCount) {
+        return fm.getHeight() * lineCount + OVERLAY_TEXT_GAP * (lineCount - 1);
+    }
+
+    private int getCenteredBaseline(int height, FontMetrics fm) {
+        return (height - fm.getHeight()) / 2 + fm.getAscent();
+    }
+
+    private void drawOverlayTextPart(Graphics2D g, String text, int x, int baseline, Color textColor) {
+        g.setColor(SHADOW_FONT_C);
+        g.drawString(text, x + OVERLAY_TEXT_SHADOW_OFFSET, baseline + OVERLAY_TEXT_SHADOW_OFFSET);
+        g.setColor(textColor);
+        g.drawString(text, x, baseline);
     }
 }
 
