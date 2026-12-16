@@ -22,12 +22,18 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
+    private final Font overlayFont;
 
     public TetrisDrawingHandler(RenderingHints renderingHints, AssetsManager assets) {
         this.assets = assets;
         this.renderingHints = renderingHints;
         boardImg = new BufferedImage(GameParameters.COLUMNS * Config.BLOCK_SIZE,
                 GameParameters.VISIBLE_ROWS * Config.BLOCK_SIZE, BufferedImage.TYPE_INT_ARGB);
+        this.overlayFont=makeOverlayFont(assets);
+    }
+    private Font makeOverlayFont(AssetsManager assets) {
+
+     return assets.getPS2PFont().deriveFont(46f);
     }
 
     private void paintGameBoard(Graphics2D g2d, BoardView boardView, boolean isBoardDirty) {
@@ -120,10 +126,19 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         g.setComposite(AlphaComposite.Clear);
     }
 
-    private void drawPauseOverlay(Graphics2D g,int width,int height) {
-        drawOverlay(g,width,height);
-       // g.drawString();
+    private void drawPauseOverlay(Graphics2D g,int w,int h) {
+        drawOverlay(g,w,h);
+        drawText(g,"PAUSE", w, h);
         g.setComposite(AlphaComposite.Clear);
+    }
+
+    private void drawText(Graphics2D g,String text, int w, int h) {
+        g.setFont(overlayFont);
+        FontMetrics fm = g.getFontMetrics();
+        int x= (w-fm.stringWidth(text))/2;
+        int y= (h-fm.getHeight())/2+fm.getAscent();
+        g.setColor(new Color(255,243,176));
+        g.drawString(text, x, y);
     }
 
     private void drawOverlay(Graphics2D g, int width, int height){

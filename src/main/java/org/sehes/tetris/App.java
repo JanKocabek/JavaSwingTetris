@@ -46,10 +46,6 @@ public class App {
 
     }
     public void run() {
-        Font f=assetsManager.getPS2PFont();
-        if(f!=null){
-            LOGGER.info("font was successfully loaded");
-        }
         final var gui = GuiFactory.assembly(tetrisPainter, previewPainter);
         final GameManager gameManager = new GameManager(stateManager, scoreMessenger, pieceGenerator, gameLoop, gui.canvas(), levelManager, GameBoard::new);
         final InputRouter inputReceiver = new InputRouterImpl(inputMapper, gameManager, gui.exitAction());
