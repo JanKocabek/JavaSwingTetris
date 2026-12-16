@@ -37,22 +37,18 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         overlayImg = createOverlay(boardImg.getWidth(), boardImg.getHeight());
     }
 
-    private BufferedImage createOverlay(int width, int height) {
-        Color blackBottom = new Color(0, 0, 0, 150);
-        Color grayUp = new Color(255, 255, 255, 20);
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2d = image.createGraphics();
-        g2d.setRenderingHints(renderingHints);
-        g2d.setColor(blackBottom);
-        g2d.fillRect(0, 0, width, height);
-        g2d.setColor(grayUp);
-        for (int y = 0; y < height; y += 2) {
-            for (int x = 0; x < width; x += 2) {
-                g2d.fillRect(x, y, 1, 1);
+    @Override
+    public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
+        if (snapshot == null) {
+            return;
+        }
+        drawGameState(g, snapshot);
+        switch (snapshot.gState()) {
+            case PAUSED -> drawOverlayText(g, width, height, "PAUSE");
+            case GAME_OVER -> drawOverlayText(g, width, height, "GAME", "OVER");
+            default -> {//skip
             }
         }
-        g2d.dispose();
-        return image;
     }
 
     private void paintGameBoard(Graphics2D g2d, BoardView boardView, boolean isBoardDirty) {
@@ -85,6 +81,13 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
             }
         }
         g2d.dispose();
+    }
+
+    private void drawGameState(Graphics2D g, GameSnapshot snapshot) {
+        final BoardView board = snapshot.boardView();
+        final boolean wasBoardDirty = snapshot.isBoardDirty();
+        paintGameBoard(g, board, wasBoardDirty);
+        snapshot.currentTetromino().ifPresent(tetromino -> drawCurrentTetromino(g, tetromino, snapshot.ghostDistance(), snapshot.ghostType(), snapshot.lockTime()));
     }
 
     /**
@@ -126,23 +129,27 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return (t.getPositionY() - GameParameters.HIDDEN_ROWS) * tile.getHeight();
     }
 
-    @Override
-    public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
-        if (snapshot == null) {
-            return;
-        }
-        drawGameState(g, snapshot);
-        switch (snapshot.gState()) {
-            case PAUSED -> drawOverlayText(g,width,height,"PAUSE");
-            case GAME_OVER -> drawOverlayText(g,width,height,"GAME","OVER");
-            default -> {//skip
+    private BufferedImage createOverlay(int width, int height) {
+        Color blackBottom = new Color(0, 0, 0, 150);
+        Color grayUp = new Color(255, 255, 255, 20);
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHints(renderingHints);
+        g2d.setColor(blackBottom);
+        g2d.fillRect(0, 0, width, height);
+        g2d.setColor(grayUp);
+        for (int y = 0; y < height; y += 2) {
+            for (int x = 0; x < width; x += 2) {
+                g2d.fillRect(x, y, 1, 1);
             }
         }
+        g2d.dispose();
+        return image;
     }
 
     private void drawOverlayText(Graphics2D g, int width, int height, String... parts) {
         Graphics2D overlayGraphics = (Graphics2D) g.create();
-       final  Color fontCream = new Color(255, 243, 176);
+        final Color fontCream = new Color(255, 243, 176);
         try {
             overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
             overlayGraphics.setFont(overlayFont);
@@ -164,13 +171,6 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         } finally {
             overlayGraphics.dispose();
         }
-    }
-
-    private void drawGameState(Graphics2D g, GameSnapshot snapshot) {
-        final BoardView board = snapshot.boardView();
-        final boolean wasBoardDirty = snapshot.isBoardDirty();
-        paintGameBoard(g, board, wasBoardDirty);
-        snapshot.currentTetromino().ifPresent(tetromino -> drawCurrentTetromino(g, tetromino, snapshot.ghostDistance(), snapshot.ghostType(), snapshot.lockTime()));
     }
 }
 
