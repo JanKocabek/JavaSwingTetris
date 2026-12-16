@@ -19,6 +19,7 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
+    public static final Color FONT_CREAM = new Color(255, 243, 176);
     private static final int OVERLAY_TEXT_GAP = 10;
     public static final float OVERLAY_FONT_S = 46f;
     private final BufferedImage boardImg;
@@ -149,11 +150,10 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
 
     private void drawOverlayText(Graphics2D g, int width, int height, String... parts) {
         Graphics2D overlayGraphics = (Graphics2D) g.create();
-        final Color fontCream = new Color(255, 243, 176);
         try {
             overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
             overlayGraphics.setFont(overlayFont);
-            overlayGraphics.setColor(fontCream);
+            overlayGraphics.setColor(FONT_CREAM);
 
             FontMetrics fm = overlayGraphics.getFontMetrics();
             int totalWidth = 0;
