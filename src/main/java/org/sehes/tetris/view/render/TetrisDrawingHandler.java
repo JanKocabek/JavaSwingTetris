@@ -106,6 +106,42 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         if (snapshot == null) {
             return;
         }
+        drawGameState(g, snapshot);
+        switch (snapshot.gState()) {
+            case PAUSED -> drawPauseOverlay(g, width, height);
+            case GAME_OVER -> drawGOOverlay(g, width, height);
+             default -> {//skip
+            }
+        }
+    }
+
+    private void drawGOOverlay(Graphics2D g,int width,int height) {
+        drawOverlay(g,width,height);
+        g.setComposite(AlphaComposite.Clear);
+    }
+
+    private void drawPauseOverlay(Graphics2D g,int width,int height) {
+        drawOverlay(g,width,height);
+       // g.drawString();
+        g.setComposite(AlphaComposite.Clear);
+    }
+
+    private void drawOverlay(Graphics2D g, int width, int height){
+        // Dark overlay
+        g.setColor(new Color(0, 0, 0, 150));
+        g.fillRect(0, 0, width, height);
+
+// Dots
+        g.setColor(new Color(255, 255, 255, 20));
+
+        for (int y = 0; y < height; y += 2) {
+            for (int x = 0; x < width; x += 2) {
+                g.fillRect(x, y, 1, 1);
+            }
+        }
+    }
+
+    private void drawGameState(Graphics2D g, GameSnapshot snapshot) {
         final BoardView board = snapshot.boardView();
         final boolean wasBoardDirty = snapshot.isBoardDirty();
         paintGameBoard(g, board, wasBoardDirty);

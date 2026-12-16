@@ -313,7 +313,7 @@ public class GameManager implements InputHandler {
     }
 
     private void pauseGame() {
-        stateManager.setState(PAUSED);
+      setRenderGameState(PAUSED);
     }
 
     private void resumeGame() {
@@ -323,10 +323,10 @@ public class GameManager implements InputHandler {
     }
 
     private void setGameOver() {
-        //TODO: in futhure need to be remove when game loopwouldn't be stop on gameOver
-        render();
+
         gameLoop.stop();
-        stateManager.setState(GAME_OVER);
+        //TODO: in the future need to be redo when game loop wouldn't be stop on gameOver/pause
+        setRenderGameState(GAME_OVER);
     }
 
     // =========================================================================
@@ -342,7 +342,7 @@ public class GameManager implements InputHandler {
         Tetromino current = getCurrentTetromino();
         double lockTimerInSec = lockDelay.lockDelayElapsedInNANO() / NANOS_PER_SECOND;
         final Double lockTimer = lockDelay.isOn() ? lockTimerInSec : null;
-        return new GameSnapshot(getBoardView(), Optional.ofNullable(current), wasDirty, current == null ? 0 : gameBoard.calculateDropDistance(), current == null ? GhostType.NONE : ghostType, lockTimer);
+        return new GameSnapshot(getBoardView(), Optional.ofNullable(current), wasDirty, current == null ? 0 : gameBoard.calculateDropDistance(), current == null ? GhostType.NONE : ghostType, lockTimer,stateManager.getState());
     }
 
     private BoardView getBoardView() {
@@ -351,5 +351,14 @@ public class GameManager implements InputHandler {
 
     private Tetromino getCurrentTetromino() {
         return gameBoard.getCurrentTetromino();
+    }
+
+    /**
+     * this method change current game state and call re-rendering of game board based on that state
+     * @param state new game state game step into
+     */
+    private void setRenderGameState(GameState state){
+        stateManager.setState(state);
+        render();
     }
 }
