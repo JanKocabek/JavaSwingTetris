@@ -19,21 +19,40 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
+    private static final int OVERLAY_TEXT_GAP = 10;
+    public static final float OVERLAY_FONT_S = 46f;
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
     private final Font overlayFont;
+    private final BufferedImage overlayImg;
 
     public TetrisDrawingHandler(RenderingHints renderingHints, AssetsManager assets) {
         this.assets = assets;
         this.renderingHints = renderingHints;
         boardImg = new BufferedImage(GameParameters.COLUMNS * Config.BLOCK_SIZE,
                 GameParameters.VISIBLE_ROWS * Config.BLOCK_SIZE, BufferedImage.TYPE_INT_ARGB);
-        this.overlayFont=makeOverlayFont(assets);
-    }
-    private Font makeOverlayFont(AssetsManager assets) {
 
-     return assets.getPS2PFont().deriveFont(46f);
+        this.overlayFont = assets.getPS2PFont().deriveFont(OVERLAY_FONT_S);
+        overlayImg = createOverlay(boardImg.getWidth(), boardImg.getHeight());
+    }
+
+    private BufferedImage createOverlay(int width, int height) {
+        Color blackBottom = new Color(0, 0, 0, 150);
+        Color grayUp = new Color(255, 255, 255, 20);
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = image.createGraphics();
+        g2d.setRenderingHints(renderingHints);
+        g2d.setColor(blackBottom);
+        g2d.fillRect(0, 0, width, height);
+        g2d.setColor(grayUp);
+        for (int y = 0; y < height; y += 2) {
+            for (int x = 0; x < width; x += 2) {
+                g2d.fillRect(x, y, 1, 1);
+            }
+        }
+        g2d.dispose();
+        return image;
     }
 
     private void paintGameBoard(Graphics2D g2d, BoardView boardView, boolean isBoardDirty) {
@@ -114,45 +133,36 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
-            case PAUSED -> drawPauseOverlay(g, width, height);
-            case GAME_OVER -> drawGOOverlay(g, width, height);
-             default -> {//skip
+            case PAUSED -> drawOverlayText(g,width,height,"PAUSE");
+            case GAME_OVER -> drawOverlayText(g,width,height,"GAME","OVER");
+            default -> {//skip
             }
         }
     }
 
-    private void drawGOOverlay(Graphics2D g,int width,int height) {
-        drawOverlay(g,width,height);
-        g.setComposite(AlphaComposite.Clear);
-    }
+    private void drawOverlayText(Graphics2D g, int width, int height, String... parts) {
+        Graphics2D overlayGraphics = (Graphics2D) g.create();
+       final  Color fontCream = new Color(255, 243, 176);
+        try {
+            overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
+            overlayGraphics.setFont(overlayFont);
+            overlayGraphics.setColor(fontCream);
 
-    private void drawPauseOverlay(Graphics2D g,int w,int h) {
-        drawOverlay(g,w,h);
-        drawText(g,"PAUSE", w, h);
-        g.setComposite(AlphaComposite.Clear);
-    }
-
-    private void drawText(Graphics2D g,String text, int w, int h) {
-        g.setFont(overlayFont);
-        FontMetrics fm = g.getFontMetrics();
-        int x= (w-fm.stringWidth(text))/2;
-        int y= (h-fm.getHeight())/2+fm.getAscent();
-        g.setColor(new Color(255,243,176));
-        g.drawString(text, x, y);
-    }
-
-    private void drawOverlay(Graphics2D g, int width, int height){
-        // Dark overlay
-        g.setColor(new Color(0, 0, 0, 150));
-        g.fillRect(0, 0, width, height);
-
-// Dots
-        g.setColor(new Color(255, 255, 255, 20));
-
-        for (int y = 0; y < height; y += 2) {
-            for (int x = 0; x < width; x += 2) {
-                g.fillRect(x, y, 1, 1);
+            FontMetrics fm = overlayGraphics.getFontMetrics();
+            int totalWidth = 0;
+            for (String part : parts) {
+                totalWidth += fm.stringWidth(part);
             }
+            totalWidth += OVERLAY_TEXT_GAP * (parts.length - 1);
+
+            int x = (width - totalWidth) / 2;
+            int baseline = (height - fm.getHeight()) / 2 + fm.getAscent();
+            for (String part : parts) {
+                overlayGraphics.drawString(part, x, baseline);
+                x += fm.stringWidth(part) + OVERLAY_TEXT_GAP;
+            }
+        } finally {
+            overlayGraphics.dispose();
         }
     }
 
