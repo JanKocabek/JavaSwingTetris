@@ -22,9 +22,22 @@ public final class AssetsManager {
         ghostTiles = prepareGhostTiles(hints);
         previewTiles = prepareMinoTiles(block, hints, Config.PREVIEW_BLOCK_SIZE);
     }
-
     public Font getPS2PFont() {
         return ps2pFont != null ? ps2pFont : loadPS2PFont();
+    }
+    public BufferedImage getTile(TetrominoType type) {
+        return tetrominoTiles.get(type);
+    }
+
+    public BufferedImage getGhostTile(GhostType type) {
+        return switch (type) {
+            case FULL, DASH -> ghostTiles.get(type);
+            case NONE -> throw new IllegalArgumentException("Empty ghost Tile was called as regular one");
+        };
+    }
+
+    public BufferedImage getPreviewTile(TetrominoType type) {
+        return previewTiles.get(type);
     }
 
     private Font loadPS2PFont() {
@@ -37,7 +50,7 @@ public final class AssetsManager {
             ps2pFont = Font.createFont(Font.TRUETYPE_FONT, is);
             return ps2pFont;
         } catch (IOException | FontFormatException e) {
-            throw new IllegalStateException("unable to create Font %s%n %s".formatted(font, e));
+            throw new IllegalStateException("unable to create Font %s:".formatted(font), e);
         }
     }
 
@@ -108,20 +121,5 @@ public final class AssetsManager {
         g2d.drawRect(0, 0, sideSize, sideSize);
         g2d.dispose();
         return buffer;
-    }
-
-    public BufferedImage getTile(TetrominoType type) {
-        return tetrominoTiles.get(type);
-    }
-
-    public BufferedImage getGhostTile(GhostType type) {
-        return switch (type) {
-            case FULL, DASH -> ghostTiles.get(type);
-            case NONE -> throw new IllegalArgumentException("Empty ghost Tile was called as regular one");
-        };
-    }
-
-    public BufferedImage getPreviewTile(TetrominoType type) {
-        return previewTiles.get(type);
     }
 }
