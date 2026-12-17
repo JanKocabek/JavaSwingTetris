@@ -53,7 +53,7 @@ public class GameManager implements InputHandler {
     // 5. TIMING, PHYSICS & RENDER STATE
     // =========================================================================
     private final AtomicBoolean isDirty = new AtomicBoolean(false);
-    private long gravityAccumulator;
+    private long gravityAccumulator=0L;
     // =========================================================================
     // PUBLIC INTERFACE (CONSTRUCTOR & PUBLIC METHODS)
     // =========================================================================
@@ -257,7 +257,10 @@ public class GameManager implements InputHandler {
     // =========================================================================
 
     private void onTickUpdate(Long elapsedTime) {
-        if (stateManager.getState() == NEW_GAME || stateManager.getState() == PLAYING) {
+        if (stateManager.getState() == NEW_GAME) {
+            render();
+            play();
+        } else if (stateManager.getState() == PLAYING) {
             gravityUpdate(elapsedTime);
             lockDelayUpdate(elapsedTime);
             render();
@@ -304,11 +307,12 @@ public class GameManager implements InputHandler {
         setAndNotifyHoldMino(null);
         gameBoard = gameBoardSupplier.get();
         generator.startNewQueue();
-        //TODO: unlock this when there will be implemented time delay to show first piece before game start
-        // spawnObservable.notify(generator.peekNext());
-        trySpawnNewTetromino();
         isHoldLock = false;
-      
+        spawnObservable.notify(generator.peekNext());
+    }
+
+    private void play() {
+        trySpawnNewTetromino();
         stateManager.setState(PLAYING);
     }
 
