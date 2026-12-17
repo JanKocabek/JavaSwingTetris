@@ -19,15 +19,22 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
+    private static final Color GAME_OVER_TOP = new Color(255, 243, 176);
+    private static final Color GAME_OVER_MID = new Color(245, 184, 65);
+    private static final Color GAME_OVER_BOT = new Color(217, 93, 30);
+    private static final Color GAME_OVER_SHADOW = new Color(75, 18, 8, 200);
+
     private static final Color BLACK_BOTTOM_OL = new Color(0, 0, 0, 150);
     private static final Color GRAY_UP_OL = new Color(255, 255, 255, 20);
     private static final Color FONT_CREAM = new Color(255, 243, 176);
     private static final Color START_COLOR = new Color(250, 187, 100);
-    private static final Color SHADOW_FONT_C = new Color(0, 0, 0, 0);
+    private static final Color SHADOW_FONT_C = new Color(140, 40, 10, 255);
     private static final int OVERLAY_TEXT_GAP = 10;
     private static final float OVERLAY_FONT_S = 48f;
-    private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S/8;
-    private enum OverlayTextLayout { HORIZONTAL, VERTICAL }
+    private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S / 8;
+
+    private enum OverlayTextLayout {HORIZONTAL, VERTICAL}
+
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
@@ -53,7 +60,8 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
             case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "PAUSE");
-            case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "GAME", "OVER");
+            case GAME_OVER ->
+                    drawOverlayText_GO(g, width, height,   "GAME", "OVER");
             default -> {//skip
             }
         }
@@ -153,7 +161,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return ovrlImg;
     }
 
-    private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
+    private void drawOverlayText(Graphics2D g, int width, int height, Paint textColor, OverlayTextLayout layout, String... parts) {
         if (parts.length == 0) {
             return;
         }
@@ -168,8 +176,23 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
             overlayGraphics.dispose();
         }
     }
+    private void drawOverlayText_GO(Graphics2D g, int width, int height, String... parts) {
+        if (parts.length == 0) {
+            return;
+        }
+        Graphics2D overlayGraphics = (Graphics2D) g.create();
+        try {
+            overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
+            overlayGraphics.setFont(overlayFont);
 
-    private void drawOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+            FontMetrics fm = overlayGraphics.getFontMetrics();
+            drawOverlayTextParts_GO(overlayGraphics, width, height,  fm, parts);
+        } finally {
+            overlayGraphics.dispose();
+        }
+    }
+
+    private void drawOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
                                       OverlayTextLayout layout, FontMetrics fm, String[] parts) {
         if (layout == OverlayTextLayout.HORIZONTAL) {
             drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
@@ -178,8 +201,12 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
     }
 
-    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
-                                                 FontMetrics fm, String[] parts) {
+    private void drawOverlayTextParts_GO(Graphics2D g, int width, int height,  FontMetrics fm, String[] parts) {
+        drawVerticalOverlayTextParts_GO(g, width, height,  fm, parts);
+    }
+
+    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
+                                                FontMetrics fm, String[] parts) {
         int x = (width - getTotalTextWidth(fm, parts)) / 2;
         int baseline = getCenteredBaseline(height, fm);
         for (String part : parts) {
@@ -188,13 +215,28 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
     }
 
-    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
-                                               FontMetrics fm, String[] parts) {
+    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
+                                              FontMetrics fm, String[] parts) {
         int totalHeight = getTotalTextHeight(fm, parts.length);
         int baseline = (height - totalHeight) / 2 + fm.getAscent();
         for (String part : parts) {
             int x = (width - fm.stringWidth(part)) / 2;
             drawOverlayTextPart(g, part, x, baseline, textColor);
+            baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
+        }
+    }
+
+    private void drawVerticalOverlayTextParts_GO(Graphics2D g, int width, int height,
+                                                 FontMetrics fm, String[] parts) {
+        int totalHeight = getTotalTextHeight(fm, parts.length);
+        int baseline = (height - totalHeight) / 2 + fm.getAscent();
+        for (String part : parts) {
+            int x = (width - fm.stringWidth(part)) / 2;
+            float y1 = (float) baseline - fm.getAscent();
+            g.setColor(SHADOW_FONT_C);
+            g.drawString(part, (float) x + OVERLAY_TEXT_SHADOW_OFFSET, (float) baseline + OVERLAY_TEXT_SHADOW_OFFSET);
+            g.setPaint(new GradientPaint((float) x, y1, GAME_OVER_TOP, (float) x, (float) baseline - fm.getDescent(), GAME_OVER_BOT));
+            g.drawString(part, (float) x, (float) baseline);
             baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
         }
     }
@@ -215,11 +257,12 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return (height - fm.getHeight()) / 2 + fm.getAscent();
     }
 
-    private void drawOverlayTextPart(Graphics2D g, String text, int x, int baseline, Color textColor) {
+    private void drawOverlayTextPart(Graphics2D g, String text, int x, int baseline, Paint textColor) {
         g.setColor(SHADOW_FONT_C);
         g.drawString(text, x + OVERLAY_TEXT_SHADOW_OFFSET, baseline + OVERLAY_TEXT_SHADOW_OFFSET);
-        g.setColor(textColor);
+        g.setPaint(textColor);
         g.drawString(text, x, baseline);
     }
+
 }
 
