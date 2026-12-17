@@ -23,7 +23,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     private static final Color GRAY_UP_OL = new Color(255, 255, 255, 20);
     private static final Color FONT_CREAM = new Color(255, 243, 176);
     private static final Color START_COLOR = new Color(250, 187, 100);
-    private static final Color SHADOW_FONT_C = new Color(0, 0, 0, 0);
+    private static final Color SHADOW_FONT_C = new Color(140, 40, 10, 255);
     private static final int OVERLAY_TEXT_GAP = 10;
     private static final float OVERLAY_FONT_S = 48f;
     private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S/8;
