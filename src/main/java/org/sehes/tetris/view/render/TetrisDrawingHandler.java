@@ -25,7 +25,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     private static final int OVERLAY_TEXT_GAP = 10;
     private static final int OVERLAY_TEXT_SHADOW_OFFSET = 2;
     private static final float OVERLAY_FONT_S = 48f;
-    private enum OverlayTextLayout { HORIZONTAL, VERTICAL }
+    private enum OverlayTextLayout {HORIZONTAL, VERTICAL}
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
@@ -50,8 +50,10 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
+            case NEW_GAME -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "3");
             case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "PAUSE");
-            case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "GAME", "OVER");
+            case GAME_OVER ->
+                    drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "GAME", "OVER");
             default -> {//skip
             }
         }
@@ -179,7 +181,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     }
 
     private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
-                                                 FontMetrics fm, String[] parts) {
+                                                FontMetrics fm, String[] parts) {
         int x = (width - getTotalTextWidth(fm, parts)) / 2;
         int baseline = getCenteredBaseline(height, fm);
         for (String part : parts) {
@@ -189,7 +191,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     }
 
     private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
-                                               FontMetrics fm, String[] parts) {
+                                              FontMetrics fm, String[] parts) {
         int totalHeight = getTotalTextHeight(fm, parts.length);
         int baseline = (height - totalHeight) / 2 + fm.getAscent();
         for (String part : parts) {
