@@ -19,15 +19,44 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
+    private static final Color BLACK_BOTTOM_OL = new Color(0, 0, 0, 150);
+    private static final Color GRAY_UP_OL = new Color(255, 255, 255, 20);
+    private static final Color FONT_CREAM = new Color(255, 243, 176);
+    private static final Color START_COLOR = new Color(250, 187, 100);
+    private static final Color SHADOW_FONT_C = new Color(140, 40, 10, 255);
+    private static final int OVERLAY_TEXT_GAP = 10;
+    private static final float OVERLAY_FONT_S = 48f;
+    private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S/8;
+    private enum OverlayTextLayout { HORIZONTAL, VERTICAL }
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
     private final AssetsManager assets;
+    private final Font overlayFont;
+    private final BufferedImage overlayImg;
 
     public TetrisDrawingHandler(RenderingHints renderingHints, AssetsManager assets) {
         this.assets = assets;
         this.renderingHints = renderingHints;
         boardImg = new BufferedImage(GameParameters.COLUMNS * Config.BLOCK_SIZE,
                 GameParameters.VISIBLE_ROWS * Config.BLOCK_SIZE, BufferedImage.TYPE_INT_ARGB);
+
+        this.overlayFont = assets.getPS2PFont().deriveFont(OVERLAY_FONT_S);
+        overlayImg = createOverlay(boardImg.getWidth(), boardImg.getHeight());
+    }
+
+    @Override
+    public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
+        if (snapshot == null) {
+            drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.VERTICAL, "PRESS", "ENTER");
+            return;
+        }
+        drawGameState(g, snapshot);
+        switch (snapshot.gState()) {
+            case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "PAUSE");
+            case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "GAME", "OVER");
+            default -> {//skip
+            }
+        }
     }
 
     private void paintGameBoard(Graphics2D g2d, BoardView boardView, boolean isBoardDirty) {
@@ -60,6 +89,13 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
             }
         }
         g2d.dispose();
+    }
+
+    private void drawGameState(Graphics2D g, GameSnapshot snapshot) {
+        final BoardView board = snapshot.boardView();
+        final boolean wasBoardDirty = snapshot.isBoardDirty();
+        paintGameBoard(g, board, wasBoardDirty);
+        snapshot.currentTetromino().ifPresent(tetromino -> drawCurrentTetromino(g, tetromino, snapshot.ghostDistance(), snapshot.ghostType(), snapshot.lockTime()));
     }
 
     /**
@@ -101,15 +137,89 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return (t.getPositionY() - GameParameters.HIDDEN_ROWS) * tile.getHeight();
     }
 
-    @Override
-    public void paint(Graphics2D g, @Nullable GameSnapshot snapshot, int width, int height) {
-        if (snapshot == null) {
+    private BufferedImage createOverlay(int width, int height) {
+        BufferedImage ovrlImg = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = ovrlImg.createGraphics();
+        g2d.setRenderingHints(renderingHints);
+        g2d.setColor(BLACK_BOTTOM_OL);
+        g2d.fillRect(0, 0, width, height);
+        g2d.setColor(GRAY_UP_OL);
+        for (int y = 0; y < height; y += 2) {
+            for (int x = 0; x < width; x += 2) {
+                g2d.fillRect(x, y, 1, 1);
+            }
+        }
+        g2d.dispose();
+        return ovrlImg;
+    }
+
+    private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
+        if (parts.length == 0) {
             return;
         }
-        final BoardView board = snapshot.boardView();
-        final boolean wasBoardDirty = snapshot.isBoardDirty();
-        paintGameBoard(g, board, wasBoardDirty);
-        snapshot.currentTetromino().ifPresent(tetromino -> drawCurrentTetromino(g, tetromino, snapshot.ghostDistance(), snapshot.ghostType(), snapshot.lockTime()));
+        Graphics2D overlayGraphics = (Graphics2D) g.create();
+        try {
+            overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
+            overlayGraphics.setFont(overlayFont);
+
+            FontMetrics fm = overlayGraphics.getFontMetrics();
+            drawOverlayTextParts(overlayGraphics, width, height, textColor, layout, fm, parts);
+        } finally {
+            overlayGraphics.dispose();
+        }
+    }
+
+    private void drawOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                      OverlayTextLayout layout, FontMetrics fm, String[] parts) {
+        if (layout == OverlayTextLayout.HORIZONTAL) {
+            drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
+        } else {
+            drawVerticalOverlayTextParts(g, width, height, textColor, fm, parts);
+        }
+    }
+
+    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                                 FontMetrics fm, String[] parts) {
+        int x = (width - getTotalTextWidth(fm, parts)) / 2;
+        int baseline = getCenteredBaseline(height, fm);
+        for (String part : parts) {
+            drawOverlayTextPart(g, part, x, baseline, textColor);
+            x += fm.stringWidth(part) + OVERLAY_TEXT_GAP;
+        }
+    }
+
+    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
+                                               FontMetrics fm, String[] parts) {
+        int totalHeight = getTotalTextHeight(fm, parts.length);
+        int baseline = (height - totalHeight) / 2 + fm.getAscent();
+        for (String part : parts) {
+            int x = (width - fm.stringWidth(part)) / 2;
+            drawOverlayTextPart(g, part, x, baseline, textColor);
+            baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
+        }
+    }
+
+    private int getTotalTextWidth(FontMetrics fm, String[] parts) {
+        int totalWidth = OVERLAY_TEXT_GAP * (parts.length - 1);
+        for (String part : parts) {
+            totalWidth += fm.stringWidth(part);
+        }
+        return totalWidth;
+    }
+
+    private int getTotalTextHeight(FontMetrics fm, int lineCount) {
+        return fm.getHeight() * lineCount + OVERLAY_TEXT_GAP * (lineCount - 1);
+    }
+
+    private int getCenteredBaseline(int height, FontMetrics fm) {
+        return (height - fm.getHeight()) / 2 + fm.getAscent();
+    }
+
+    private void drawOverlayTextPart(Graphics2D g, String text, int x, int baseline, Color textColor) {
+        g.setColor(SHADOW_FONT_C);
+        g.drawString(text, x + OVERLAY_TEXT_SHADOW_OFFSET, baseline + OVERLAY_TEXT_SHADOW_OFFSET);
+        g.setColor(textColor);
+        g.drawString(text, x, baseline);
     }
 }
 
