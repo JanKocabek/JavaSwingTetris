@@ -19,12 +19,14 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
+    private static final Color BLACK_BOTTOM_OL = new Color(0, 0, 0, 150);
+    private static final Color GRAY_UP_OL = new Color(255, 255, 255, 20);
     private static final Color FONT_CREAM = new Color(255, 243, 176);
     private static final Color START_COLOR = new Color(250, 187, 100);
-    private static final Color SHADOW_FONT_C = new Color(0, 0, 0, 180);// semi-transparent black
+    private static final Color SHADOW_FONT_C = new Color(0, 0, 0, 0);
     private static final int OVERLAY_TEXT_GAP = 10;
-    private static final int OVERLAY_TEXT_SHADOW_OFFSET = 2;
     private static final float OVERLAY_FONT_S = 48f;
+    private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S/8;
     private enum OverlayTextLayout { HORIZONTAL, VERTICAL }
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
@@ -136,21 +138,19 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     }
 
     private BufferedImage createOverlay(int width, int height) {
-        Color blackBottom = new Color(0, 0, 0, 150);
-        Color grayUp = new Color(255, 255, 255, 20);
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2d = image.createGraphics();
+        BufferedImage ovrlImg = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = ovrlImg.createGraphics();
         g2d.setRenderingHints(renderingHints);
-        g2d.setColor(blackBottom);
+        g2d.setColor(BLACK_BOTTOM_OL);
         g2d.fillRect(0, 0, width, height);
-        g2d.setColor(grayUp);
+        g2d.setColor(GRAY_UP_OL);
         for (int y = 0; y < height; y += 2) {
             for (int x = 0; x < width; x += 2) {
                 g2d.fillRect(x, y, 1, 1);
             }
         }
         g2d.dispose();
-        return image;
+        return ovrlImg;
     }
 
     private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
