@@ -7,6 +7,9 @@ import org.sehes.tetris.model.*;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.font.GlyphVector;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
 /**
@@ -19,11 +22,16 @@ import java.awt.image.BufferedImage;
  */
 @NullMarked
 public class TetrisDrawingHandler implements Painter<GameSnapshot> {
-    private static final Color GAME_OVER_TOP = new Color(255, 243, 176);
+    private static final Color GAME_OVER_TOP = new Color(255, 245, 190);
     private static final Color GAME_OVER_MID = new Color(245, 184, 65);
     private static final Color GAME_OVER_BOT = new Color(217, 93, 30);
-    private static final Color GAME_OVER_SHADOW = new Color(75, 18, 8, 200);
-
+    private static final Color GAME_OVER_OUTLINE = new Color(55, 14, 6);
+    private static final float[] GAME_OVER_GRADIENT_STOPS = {0.0f, 0.35f, 0.65f, 1.0f};
+    private static final Color[] GAME_OVER_GRADIENT_COLORS = {
+            GAME_OVER_TOP, GAME_OVER_TOP, GAME_OVER_MID, GAME_OVER_BOT
+    };
+    private static final Stroke GAME_OVER_OUTLINE_STROKE = new BasicStroke(
+            4f, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER);
     private static final Color BLACK_BOTTOM_OL = new Color(0, 0, 0, 150);
     private static final Color GRAY_UP_OL = new Color(255, 255, 255, 20);
     private static final Color FONT_CREAM = new Color(255, 243, 176);
@@ -34,6 +42,11 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     private static final float OVERLAY_TEXT_SHADOW_OFFSET = OVERLAY_FONT_S / 8;
 
     private enum OverlayTextLayout {HORIZONTAL, VERTICAL}
+
+    @FunctionalInterface
+    private interface OverlayPartPainter {
+        void draw(Graphics2D g, String text, int x, int baseline);
+    }
 
     private final BufferedImage boardImg;
     private final RenderingHints renderingHints;
@@ -59,9 +72,8 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
-            case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "PAUSE");
-            case GAME_OVER ->
-                    drawOverlayText_GO(g, width, height,   "GAME", "OVER");
+            case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "PAUSE");
+            case GAME_OVER -> drawOverlay(g, width, height, OverlayTextLayout.VERTICAL, this::drawGameOverTextPart, "GAME", "OVER");
             default -> {//skip
             }
         }
@@ -162,6 +174,11 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
     }
 
     private void drawOverlayText(Graphics2D g, int width, int height, Paint textColor, OverlayTextLayout layout, String... parts) {
+        drawOverlay(g, width, height, layout, (gfx, text, x, baseline) -> drawOverlayTextPart(gfx, text, x, baseline, textColor), parts);
+    }
+
+    private void drawOverlay(Graphics2D g, int width, int height, OverlayTextLayout layout,
+                             OverlayPartPainter partPainter, String... parts) {
         if (parts.length == 0) {
             return;
         }
@@ -171,74 +188,72 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
             overlayGraphics.setFont(overlayFont);
 
             FontMetrics fm = overlayGraphics.getFontMetrics();
-            drawOverlayTextParts(overlayGraphics, width, height, textColor, layout, fm, parts);
-        } finally {
-            overlayGraphics.dispose();
-        }
-    }
-    private void drawOverlayText_GO(Graphics2D g, int width, int height, String... parts) {
-        if (parts.length == 0) {
-            return;
-        }
-        Graphics2D overlayGraphics = (Graphics2D) g.create();
-        try {
-            overlayGraphics.drawImage(overlayImg, 0, 0, width, height, null);
-            overlayGraphics.setFont(overlayFont);
-
-            FontMetrics fm = overlayGraphics.getFontMetrics();
-            drawOverlayTextParts_GO(overlayGraphics, width, height,  fm, parts);
+            drawOverlayTextParts(overlayGraphics, width, height, layout, fm, partPainter, parts);
         } finally {
             overlayGraphics.dispose();
         }
     }
 
-    private void drawOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
-                                      OverlayTextLayout layout, FontMetrics fm, String[] parts) {
+    private void drawOverlayTextParts(Graphics2D g, int width, int height, OverlayTextLayout layout,
+                                      FontMetrics fm, OverlayPartPainter partPainter, String[] parts) {
         if (layout == OverlayTextLayout.HORIZONTAL) {
-            drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
+            drawHorizontalOverlayTextParts(g, width, height, fm, partPainter, parts);
         } else {
-            drawVerticalOverlayTextParts(g, width, height, textColor, fm, parts);
+            drawVerticalOverlayTextParts(g, width, height, fm, partPainter, parts);
         }
     }
 
-    private void drawOverlayTextParts_GO(Graphics2D g, int width, int height,  FontMetrics fm, String[] parts) {
-        drawVerticalOverlayTextParts_GO(g, width, height,  fm, parts);
-    }
-
-    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
-                                                FontMetrics fm, String[] parts) {
+    private void drawHorizontalOverlayTextParts(Graphics2D g, int width, int height,
+                                                FontMetrics fm, OverlayPartPainter partPainter, String[] parts) {
         int x = (width - getTotalTextWidth(fm, parts)) / 2;
         int baseline = getCenteredBaseline(height, fm);
         for (String part : parts) {
-            drawOverlayTextPart(g, part, x, baseline, textColor);
+            partPainter.draw(g, part, x, baseline);
             x += fm.stringWidth(part) + OVERLAY_TEXT_GAP;
         }
     }
 
-    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height, Paint textColor,
-                                              FontMetrics fm, String[] parts) {
+    private void drawVerticalOverlayTextParts(Graphics2D g, int width, int height,
+                                              FontMetrics fm, OverlayPartPainter partPainter, String[] parts) {
         int totalHeight = getTotalTextHeight(fm, parts.length);
         int baseline = (height - totalHeight) / 2 + fm.getAscent();
         for (String part : parts) {
             int x = (width - fm.stringWidth(part)) / 2;
-            drawOverlayTextPart(g, part, x, baseline, textColor);
+            partPainter.draw(g, part, x, baseline);
             baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
         }
     }
 
-    private void drawVerticalOverlayTextParts_GO(Graphics2D g, int width, int height,
-                                                 FontMetrics fm, String[] parts) {
-        int totalHeight = getTotalTextHeight(fm, parts.length);
-        int baseline = (height - totalHeight) / 2 + fm.getAscent();
-        for (String part : parts) {
-            int x = (width - fm.stringWidth(part)) / 2;
-            float y1 = (float) baseline - fm.getAscent();
-            g.setColor(SHADOW_FONT_C);
-            g.drawString(part, (float) x + OVERLAY_TEXT_SHADOW_OFFSET, (float) baseline + OVERLAY_TEXT_SHADOW_OFFSET);
-            g.setPaint(new GradientPaint((float) x, y1, GAME_OVER_TOP, (float) x, (float) baseline - fm.getDescent(), GAME_OVER_BOT));
-            g.drawString(part, (float) x, (float) baseline);
-            baseline += fm.getHeight() + OVERLAY_TEXT_GAP;
+    private void drawGameOverTextPart(Graphics2D g, String text, int x, int baseline) {
+        if (text.isBlank()) {
+            return;
         }
+        GlyphVector gv = g.getFont().createGlyphVector(g.getFontRenderContext(), text);
+        Shape faceShape = gv.getOutline((float) x, (float) baseline);
+        Rectangle2D bounds = faceShape.getBounds2D();
+        if (bounds.isEmpty()) {
+            return;
+        }
+        Shape shadowShape = AffineTransform.getTranslateInstance(OVERLAY_TEXT_SHADOW_OFFSET, OVERLAY_TEXT_SHADOW_OFFSET)
+                .createTransformedShape(faceShape);
+
+        float topY = (float) bounds.getMinY();
+        float bottomY = Math.max(topY + 1f, (float) bounds.getMaxY());
+
+        // Outline both shadow and face so the bright cream top stays crisp over any block color.
+        g.setStroke(GAME_OVER_OUTLINE_STROKE);
+        g.setColor(GAME_OVER_OUTLINE);
+        g.draw(shadowShape);
+
+        g.setColor(SHADOW_FONT_C);
+        g.fill(shadowShape);
+
+        g.setColor(GAME_OVER_OUTLINE);
+        g.draw(faceShape);
+
+        g.setPaint(new LinearGradientPaint(0f, topY, 0f, bottomY,
+                GAME_OVER_GRADIENT_STOPS, GAME_OVER_GRADIENT_COLORS));
+        g.fill(faceShape);
     }
 
     private int getTotalTextWidth(FontMetrics fm, String[] parts) {
