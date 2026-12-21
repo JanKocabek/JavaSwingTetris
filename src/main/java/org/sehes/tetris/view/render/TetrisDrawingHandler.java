@@ -52,6 +52,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
+            case NEW_GAME -> drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.HORIZONTAL, snapshot.cnt().toString());
             case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "PAUSE");
             case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "GAME", "OVER");
             default -> {//skip
