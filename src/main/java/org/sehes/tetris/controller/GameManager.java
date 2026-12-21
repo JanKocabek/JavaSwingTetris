@@ -12,7 +12,6 @@ import org.sehes.tetris.model.score.*;
 import org.sehes.tetris.view.Rendering;
 
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -25,7 +24,6 @@ public class GameManager implements InputHandler {
     // 1. CONSTANTS
     // =========================================================================
     private static final Logger LOGGER = Logger.getLogger(GameManager.class.getName());
-    private static final long CNT_CONST = TimeUnit.SECONDS.toNanos(3);
     // 2. INFRASTRUCTURE & SERVICES
     // =========================================================================
     private final StateManager<GameState> stateManager;
@@ -316,7 +314,8 @@ public class GameManager implements InputHandler {
         generator.startNewQueue();
         isHoldLock = false;
         spawnObservable.notify(generator.peekNext());
-        countTime = CNT_CONST;
+        countTime = CountDown.CNT_DUR_S;
+        isDirty.set(true);
     }
 
     private void play() {
@@ -352,7 +351,7 @@ public class GameManager implements InputHandler {
     private void render(CountDown cnt) {
         GameState state = stateManager.getState();
         if (state == NEW_GAME) {
-            GameSnapshot gs = new GameSnapshot(getBoardView(), Optional.empty(), false, 0, GhostType.NONE, null, state, cnt);
+            GameSnapshot gs = new GameSnapshot(getBoardView(), Optional.empty(), isDirty.getAndSet(false), 0, GhostType.NONE, null, state, cnt);
             tetrisCanvas.render(gs);
         } else tetrisCanvas.render(createGameSnapshot());
     }
