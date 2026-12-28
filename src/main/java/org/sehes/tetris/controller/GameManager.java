@@ -262,7 +262,7 @@ public class GameManager implements InputHandler {
     private void onTickUpdate(Long elapsedTime) {
         if (stateManager.getState() == NEW_GAME) {
             countTime -= elapsedTime;
-            if (countTime >= 0) {
+            if (countTime > 0) {
                 render(CountDown.currentStep(countTime));
             } else play();
         } else if (stateManager.getState() == PLAYING) {
@@ -344,23 +344,22 @@ public class GameManager implements InputHandler {
     // PRIVATE METHODS: 6. RENDERING & SNAPSHOT HELPERS
     // =========================================================================
 
+
+    private void render(CountDown cnt) {
+        tetrisCanvas.render(createGameSnapshot(cnt));
+    }
+
     private void render() {
         render(null);
     }
 
-    private void render(CountDown cnt) {
-        GameState state = stateManager.getState();
-        if (state == NEW_GAME) {
-            GameSnapshot gs = new GameSnapshot(getBoardView(), Optional.empty(), isDirty.getAndSet(false), 0, GhostType.NONE, null, state, cnt);
-            tetrisCanvas.render(gs);
-        } else tetrisCanvas.render(createGameSnapshot());
-    }
-
-    private GameSnapshot createGameSnapshot() {
+    private GameSnapshot createGameSnapshot(CountDown cnt) {
+        if(stateManager.getState() ==NEW_GAME && cnt==null) throw  new IllegalStateException("CountDown object is null");
         final var wasDirty = isDirty.getAndSet(false);
         Tetromino mino = getCurrentTetromino();
         final Double lockTimer = lockDelay.isOn() ? (lockDelay.lockDelayElapsedInNANO() / NANOS_PER_SECOND) : null;
-        return mino == null ? new GameSnapshot(getBoardView(), Optional.empty(), wasDirty, 0, GhostType.NONE, lockTimer, stateManager.getState(), null) : new GameSnapshot(getBoardView(), Optional.of(mino), wasDirty, gameBoard.calculateDropDistance(), ghostType, lockTimer, stateManager.getState(), null);
+        return mino == null ? new GameSnapshot(getBoardView(), Optional.empty(), wasDirty, 0, GhostType.NONE, lockTimer, stateManager.getState(), cnt) :
+                new GameSnapshot(getBoardView(), Optional.of(mino), wasDirty, gameBoard.calculateDropDistance(), ghostType, lockTimer, stateManager.getState(), cnt);
     }
 
 

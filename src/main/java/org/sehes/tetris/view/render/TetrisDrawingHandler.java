@@ -52,7 +52,13 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         }
         drawGameState(g, snapshot);
         switch (snapshot.gState()) {
-            case NEW_GAME -> drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.HORIZONTAL, snapshot.cnt().toString());
+            //TODO: think if couldn't be Sealed state type
+            case NEW_GAME -> {
+                CountDown cnt = snapshot.cnt();
+                if (cnt != null) {
+                    drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.HORIZONTAL, cnt.toString());
+                }
+            }
             case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "PAUSE");
             case GAME_OVER -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.VERTICAL, "GAME", "OVER");
             default -> {//skip
@@ -154,7 +160,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
         return ovrlImg;
     }
 
-    private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout, String... parts) {
+    private void drawOverlayText(Graphics2D g, int width, int height, Color textColor, OverlayTextLayout layout,  String... parts) {
         if (parts.length == 0) {
             return;
         }
@@ -172,10 +178,9 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
 
     private void drawOverlayTextParts(Graphics2D g, int width, int height, Color textColor,
                                       OverlayTextLayout layout, FontMetrics fm, String[] parts) {
-        if (layout == OverlayTextLayout.HORIZONTAL) {
-            drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
-        } else {
-            drawVerticalOverlayTextParts(g, width, height, textColor, fm, parts);
+        switch (layout) {
+            case HORIZONTAL -> drawHorizontalOverlayTextParts(g, width, height, textColor, fm, parts);
+            case VERTICAL -> drawVerticalOverlayTextParts(g, width, height, textColor, fm, parts);
         }
     }
 
