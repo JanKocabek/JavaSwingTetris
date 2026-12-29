@@ -260,15 +260,21 @@ public class GameManager implements InputHandler {
     // =========================================================================
 
     private void onTickUpdate(Long elapsedTime) {
-        if (stateManager.getState() == NEW_GAME) {
-            countTime -= elapsedTime;
-            if (countTime > 0) {
-                render(CountDown.currentStep(countTime));
-            } else play();
-        } else if (stateManager.getState() == PLAYING) {
-            gravityUpdate(elapsedTime);
-            lockDelayUpdate(elapsedTime);
-            render();
+        switch (stateManager.getState()) {
+            case NEW_GAME -> {
+                countTime -= elapsedTime;
+                CountDown time = null;
+                if (countTime > 0) time = CountDown.currentStep(countTime);
+                else play();
+                render(time);
+            }
+            case PLAYING -> {
+                gravityUpdate(elapsedTime);
+                lockDelayUpdate(elapsedTime);
+                render();
+            }
+            case null, default -> {
+            }
         }
     }
 
@@ -314,7 +320,7 @@ public class GameManager implements InputHandler {
         generator.startNewQueue();
         isHoldLock = false;
         spawnObservable.notify(generator.peekNext());
-        countTime = CountDown.CNT_DUR_S;
+        countTime = CountDown.CNT_DUR_NANOS;
         isDirty.set(true);
     }
 
@@ -354,7 +360,8 @@ public class GameManager implements InputHandler {
     }
 
     private GameSnapshot createGameSnapshot(CountDown cnt) {
-        if(stateManager.getState() ==NEW_GAME && cnt==null) throw  new IllegalStateException("CountDown object is null");
+        if (stateManager.getState() == NEW_GAME && cnt == null)
+            throw new IllegalStateException("CountDown object is null");
         final var wasDirty = isDirty.getAndSet(false);
         Tetromino mino = getCurrentTetromino();
         final Double lockTimer = lockDelay.isOn() ? (lockDelay.lockDelayElapsedInNANO() / NANOS_PER_SECOND) : null;
