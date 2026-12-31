@@ -320,7 +320,7 @@ public class GameManager implements InputHandler {
         generator.startNewQueue();
         isHoldLock = false;
         spawnObservable.notify(generator.peekNext());
-        countTime = CountDown.CNT_DUR_NANOS;
+        countTime = CountDown.FULL_DURATION_NS;
         isDirty.set(true);
     }
 

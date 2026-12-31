@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit;
 public enum CountDown {
     THREE(3), TWO(2), ONE(1);
     private static final CountDown[] STEPS = values();
-    public static final long CNT_DUR_NANOS = TimeUnit.SECONDS.toNanos(CountDown.STEPS.length);
+    public static final long FULL_DURATION_NS = TimeUnit.SECONDS.toNanos(CountDown.STEPS.length);
     private final int value;
 
     CountDown(int value) {
