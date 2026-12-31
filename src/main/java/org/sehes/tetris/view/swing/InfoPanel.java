@@ -79,15 +79,11 @@ public class InfoPanel extends JPanel {
         private void update(GameState state) {
             switch (state) {
                 case INIT -> setText("game is loading wait please");
-
                 case PREPARED -> setText("press enter to start a new game");
-
+                case NEW_GAME -> setText("countDown");
                 case PLAYING -> setText("game is running");
-
                 case PAUSED -> setText("game is paused - press enter to resume");
-
                 case GAME_OVER -> setText("nobody can survive forever - press enter to start a new game");
-
                 default -> setText("UNEXPECTED MOMENT send me bug report");
 
             }

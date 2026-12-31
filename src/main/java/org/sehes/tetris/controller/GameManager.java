@@ -53,7 +53,10 @@ public class GameManager implements InputHandler {
     // 5. TIMING, PHYSICS & RENDER STATE
     // =========================================================================
     private final AtomicBoolean isDirty = new AtomicBoolean(false);
-    private long gravityAccumulator;
+    private long gravityAccumulator = 0L;
+    private long countTime;
+
+
     // =========================================================================
     // PUBLIC INTERFACE (CONSTRUCTOR & PUBLIC METHODS)
     // =========================================================================
@@ -113,7 +116,7 @@ public class GameManager implements InputHandler {
                 break;
             }
         }
-      
+
     }
 
     private void restartGame() {
@@ -148,14 +151,14 @@ public class GameManager implements InputHandler {
     private void movePiece(final DirectionFlag direction) {
         if (gameBoard.tryMovePiece(direction)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-          
+
         }
     }
 
     private void rotatePiece(final RotationFlag rotate) {
         if (gameBoard.tryRotatePiece(rotate)) {
             lockDelay.checkMove(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-          
+
         }
     }
 
@@ -163,7 +166,7 @@ public class GameManager implements InputHandler {
         if (gameBoard.trySoftDrop()) {
             scoreMessenger.notifyObservers(new SoftDropEvent(1));
             lockDelay.checkDrop(getCurrentTetromino().getPositionY(), gameBoard.isMinoGrounded());
-          
+
         }
     }
 
@@ -171,7 +174,7 @@ public class GameManager implements InputHandler {
         final var distance = gameBoard.tryHardDrop();
         if (distance > 0) {
             scoreMessenger.notifyObservers(new HardDropEvent(distance));
-          
+
         }
         lockClearAndScorePiece();
 
@@ -190,13 +193,13 @@ public class GameManager implements InputHandler {
                 setGameOver();
             }
 
-          
+
         }
     }
 
     private void toggleGhostPiece() {
         ghostType = ghostType.next();
-      
+
     }
 
     // =========================================================================
@@ -257,10 +260,22 @@ public class GameManager implements InputHandler {
     // =========================================================================
 
     private void onTickUpdate(Long elapsedTime) {
-        if (stateManager.getState() == NEW_GAME || stateManager.getState() == PLAYING) {
-            gravityUpdate(elapsedTime);
-            lockDelayUpdate(elapsedTime);
-            render();
+        switch (stateManager.getState()) {
+            case NEW_GAME -> {
+                countTime -= elapsedTime;
+                CountDown time = null;
+                if (countTime > 0) time = CountDown.currentStep(countTime);
+                else play();
+                render(time);
+            }
+            case PLAYING -> {
+                gravityUpdate(elapsedTime);
+                lockDelayUpdate(elapsedTime);
+                render();
+            }
+            case null, default -> {
+                //do nothing
+            }
         }
     }
 
@@ -272,7 +287,7 @@ public class GameManager implements InputHandler {
 
     private void gravityUpdate(Long elapsedTime) {
         gravityAccumulator += elapsedTime;
-        final var gravityInterval=levelManager.getGravityNanos();
+        final var gravityInterval = levelManager.getGravityNanos();
         while (gravityAccumulator >= gravityInterval) {
             if (gameBoard.tryGravityMove()) {
                 gravityAccumulator -= gravityInterval;
@@ -301,19 +316,25 @@ public class GameManager implements InputHandler {
     private void newGame() {
         stateManager.setState(NEW_GAME);
         levelManager.set();
-        setAndNotifyHoldMino(null);
         gameBoard = gameBoardSupplier.get();
         generator.startNewQueue();
-        //TODO: unlock this when there will be implemented time delay to show first piece before game start
-        // spawnObservable.notify(generator.peekNext());
-        trySpawnNewTetromino();
         isHoldLock = false;
-      
-        stateManager.setState(PLAYING);
+        countTime = CountDown.FULL_DURATION_NS;
+        isDirty.set(true);
+        setAndNotifyHoldMino(null);
+        spawnObservable.notify(generator.peekNext());
+    }
+
+    private void play() {
+        if (trySpawnNewTetromino()) {
+            stateManager.setState(PLAYING);
+        } else {
+            setGameOver();
+        }
     }
 
     private void pauseGame() {
-      setRenderGameState(PAUSED);
+        setRenderGameState(PAUSED);
     }
 
     private void resumeGame() {
@@ -333,17 +354,25 @@ public class GameManager implements InputHandler {
     // PRIVATE METHODS: 6. RENDERING & SNAPSHOT HELPERS
     // =========================================================================
 
-    private void render() {
-        tetrisCanvas.render(createGameSnapshot());
+
+    private void render(CountDown cnt) {
+        tetrisCanvas.render(createGameSnapshot(cnt));
     }
 
-    private GameSnapshot createGameSnapshot() {
-        final var wasDirty = isDirty.getAndSet(false);
-        Tetromino current = getCurrentTetromino();
-        double lockTimerInSec = lockDelay.lockDelayElapsedInNANO() / NANOS_PER_SECOND;
-        final Double lockTimer = lockDelay.isOn() ? lockTimerInSec : null;
-        return new GameSnapshot(getBoardView(), Optional.ofNullable(current), wasDirty, current == null ? 0 : gameBoard.calculateDropDistance(), current == null ? GhostType.NONE : ghostType, lockTimer,stateManager.getState());
+    private void render() {
+        render(null);
     }
+
+    private GameSnapshot createGameSnapshot(CountDown cnt) {
+        if (stateManager.getState() == NEW_GAME && cnt == null)
+            throw new IllegalStateException("CountDown object is null");
+        final var wasDirty = isDirty.getAndSet(false);
+        Tetromino mino = getCurrentTetromino();
+        final Double lockTimer = lockDelay.isOn() ? (lockDelay.lockDelayElapsedInNANO() / NANOS_PER_SECOND) : null;
+        return mino == null ? new GameSnapshot(getBoardView(), Optional.empty(), wasDirty, 0, GhostType.NONE, lockTimer, stateManager.getState(), cnt) :
+                new GameSnapshot(getBoardView(), Optional.of(mino), wasDirty, gameBoard.calculateDropDistance(), ghostType, lockTimer, stateManager.getState(), cnt);
+    }
+
 
     private BoardView getBoardView() {
         return gameBoard.getBoardView();
@@ -355,9 +384,10 @@ public class GameManager implements InputHandler {
 
     /**
      * this method change current game state and call re-rendering of game board based on that state
+     *
      * @param state new game state game step into
      */
-    private void setRenderGameState(GameState state){
+    private void setRenderGameState(GameState state) {
         stateManager.setState(state);
         render();
     }

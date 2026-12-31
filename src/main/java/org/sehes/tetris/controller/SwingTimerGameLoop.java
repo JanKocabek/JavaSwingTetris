@@ -81,7 +81,7 @@ public class SwingTimerGameLoop implements ActionListener, GameLoop {
         fpsTimer += elapsedTime;
 
         if (fpsTimer >= TimeUnit.SECONDS.toNanos(1)) {
-            currentFPS = frameCount; // This is your actual FPS for the last second
+            currentFPS = frameCount; // This is my actual FPS for the last second
             frameCount = 0;
             fpsTimer = 0;
             fpsObservablePublisher.notify(currentFPS);

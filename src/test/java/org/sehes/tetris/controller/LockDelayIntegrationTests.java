@@ -18,7 +18,6 @@ import org.sehes.tetris.model.TetrominoType;
 import org.sehes.tetris.model.generator.PieceGenerator;
 import org.sehes.tetris.model.score.LockPieceEvent;
 import org.sehes.tetris.model.score.ScoreEvent;
-import org.sehes.tetris.testUtil.UtilForTests;
 import org.sehes.tetris.view.Rendering;
 
 import java.util.concurrent.TimeUnit;
@@ -35,6 +34,7 @@ class LockDelayIntegrationTests {
     private static final double TICK_S = (double) TICK_MS / 1000;
     private static final long TICK_NANO = TimeUnit.MILLISECONDS.toNanos(TICK_MS);
     private static final int MAX_GROUNDING_TICKS = 3000;
+    private GameManagerBuilder builder;
     private GameManager gameManager;
     @Mock private PieceGenerator pieceGenerator;
     @Mock private Observer<ScoreEvent> scoreObserver;
@@ -52,6 +52,11 @@ class LockDelayIntegrationTests {
             latestSnapshot.set(invocation.getArgument(0));
             return null;
         }).when(rendering).render(any());
+
+        builder = GameManagerBuilder.create()
+                .addScoreObserver(scoreObserver)
+                .setGenerator(pieceGenerator)
+                .setRender(rendering);
     }
 
     @Nested
@@ -241,8 +246,8 @@ class LockDelayIntegrationTests {
                     ####I#####
                     ###III####
                     """;
-            final String boardDescription = UtilForTests.CreateFullBoardDescription(board);
-            startGame(boardDescription);
+            builder.setBoardBottomRows(board);
+            startGame();
             //act
             tick();
             moveToBottom(19);
@@ -270,23 +275,9 @@ class LockDelayIntegrationTests {
 
 //internal helper methods for tests
 
-    private GameManagerBuilder baseBuilder() {
-        return GameManagerBuilder.create()
-                .addScoreObserver(scoreObserver)
-                .setGenerator(pieceGenerator)
-                .setRender(rendering);
-    }
-
     private void startGame() {
-        gameManager = baseBuilder().build();
-        gameManager.handleInput(InputAction.CONFIRM);
-    }
-
-    private void startGame(String boardDescription) {
-        gameManager = baseBuilder()
-                .setGameBoardSupplier(boardDescription)
-                .build();
-        gameManager.handleInput(InputAction.CONFIRM);
+        gameManager = builder.build();
+        GMHelper.startGameSkipCnt(gameManager);
     }
 
     private void moveLeftAndBack() {

@@ -71,13 +71,17 @@ class GameManagerBuilder {
         return this;
     }
 
-    GameManager build() {
-        return new GameManager(stateManager, scoreMessenger, generator, loop, render, levelManager, gameBoardSupplier);
+    GameManagerBuilder setBoardBottomRows(String filledBoardPart) {
+        return setGameBoardSupplier(UtilForTests.CreateFullBoardDescription(filledBoardPart));
     }
 
     GameManagerBuilder addScoreObserver(Observer<ScoreEvent> observer) {
         scoreMessenger.addObserver(observer);
         return this;
+    }
+
+    GameManager build() {
+        return new GameManager(stateManager, scoreMessenger, generator, loop, render, levelManager, gameBoardSupplier);
     }
 
     static GameManagerBuilder create() {
