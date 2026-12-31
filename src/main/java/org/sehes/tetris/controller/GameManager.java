@@ -274,6 +274,7 @@ public class GameManager implements InputHandler {
                 render();
             }
             case null, default -> {
+                //do nothing
             }
         }
     }
@@ -325,8 +326,11 @@ public class GameManager implements InputHandler {
     }
 
     private void play() {
-        trySpawnNewTetromino();
-        stateManager.setState(PLAYING);
+        if (trySpawnNewTetromino()) {
+            stateManager.setState(PLAYING);
+        } else {
+            setGameOver();
+        }
     }
 
     private void pauseGame() {
