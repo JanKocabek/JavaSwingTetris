@@ -316,13 +316,13 @@ public class GameManager implements InputHandler {
     private void newGame() {
         stateManager.setState(NEW_GAME);
         levelManager.set();
-        setAndNotifyHoldMino(null);
         gameBoard = gameBoardSupplier.get();
         generator.startNewQueue();
         isHoldLock = false;
-        spawnObservable.notify(generator.peekNext());
         countTime = CountDown.FULL_DURATION_NS;
         isDirty.set(true);
+        setAndNotifyHoldMino(null);
+        spawnObservable.notify(generator.peekNext());
     }
 
     private void play() {
