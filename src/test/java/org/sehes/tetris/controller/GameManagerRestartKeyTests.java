@@ -44,11 +44,11 @@ class GameManagerRestartKeyTests {
     @Test
     void shouldRestartGame() {
         //arrange
-        gameManager.handleInput(InputAction.CONFIRM);
+        GMHelper.startGameSkipCnt(gameManager);
         gameManager.handleInput(InputAction.MOVE_DOWN);
         assertThat(scoreUpdates).anySatisfy(update -> assertThat(update.score()).isGreaterThan(0));
         //act
-        gameManager.handleInput(InputAction.RESTART);
+        GMHelper.restartGameSkipCnt(gameManager);
         //assert
         verify(generator, times(2)).startNewQueue();
         verify(generator, times(2)).getNextPiece();

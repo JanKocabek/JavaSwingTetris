@@ -22,7 +22,7 @@ class SpawnMinoTests {
         gameManager = GameManagerBuilder.create()
                 .setRender(latestSnapshot::set)
                 .build();
-        gameManager.handleInput(InputAction.CONFIRM);
+        GMHelper.startGameSkipCnt(gameManager);
     }
 
     @Test
