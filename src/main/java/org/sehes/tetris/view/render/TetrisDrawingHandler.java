@@ -56,7 +56,7 @@ public class TetrisDrawingHandler implements Painter<GameSnapshot> {
             case NEW_GAME -> {
                 CountDown cnt = snapshot.cnt();
                 if (cnt != null) {
-                    drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.HORIZONTAL, cnt.toString());
+                    drawOverlayText(g, width, height, START_COLOR, OverlayTextLayout.HORIZONTAL, String.valueOf(cnt.value()));
                 }
             }
             case PAUSED -> drawOverlayText(g, width, height, FONT_CREAM, OverlayTextLayout.HORIZONTAL, "PAUSE");

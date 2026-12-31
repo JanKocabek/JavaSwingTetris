@@ -14,9 +14,8 @@ public enum CountDown {
         this.value = value;
     }
 
-    @Override
-    public String toString() {
-        return String.valueOf(value);
+    public int value() {
+        return value;
     }
 
     public static CountDown currentStep(long countTime) {
