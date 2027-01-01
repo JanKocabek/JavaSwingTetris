@@ -81,6 +81,11 @@ public class GameBoard {
         return boardView;
     }
 
+    /**
+     * try spawn new mino of given type on standard spawn Point
+     * @param type one of the 7 mino types
+     * @return true if spawn happen successful false otherwise
+     */
     public boolean trySetNewTetromino(TetrominoType type) {
         return trySpawnTetromino((TetrominoFactory.spawnTetromino(type, SPAWN_POINT)));
     }
@@ -322,8 +327,9 @@ public class GameBoard {
         final var distance = calculateDropDistance();
         if (distance != 0) {
             currentTetromino.setPosition(currentTetromino.getPositionX(), currentTetromino.getPositionY() + distance);
+            lastActionSnapshot.lastActionType = LastActionType.DROP;
         }
-        lastActionSnapshot.lastActionType = LastActionType.DROP;
+
         return distance;
     }
 
