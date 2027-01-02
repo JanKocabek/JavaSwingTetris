@@ -2,10 +2,10 @@ package org.sehes.tetris.model;
 
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
-import org.sehes.tetris.testUtil.UtilForTests;
+import org.sehes.tetris.testUtil.Util;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.sehes.tetris.testUtil.UtilForTests.prepareBoard;
+import static org.sehes.tetris.testUtil.Util.prepareBoard;
 
 public class BoardClearLinesTests {
 
@@ -23,7 +23,7 @@ public class BoardClearLinesTests {
     @Test
     void shouldClearLineClear1Line() {
         // given
-        final var gb = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+        final var gb = prepareBoard(Util.CreateFullBoardDescription("""
                 I#########
                 IIIIIIIIII
                 """));
@@ -31,7 +31,7 @@ public class BoardClearLinesTests {
         gb.tryClearLines();
         final var linesClear = gb.getLastAction().linesCleared();
         final var resultBoard = buildResultBoard(gb);
-        final var EXPECTED_BOARD=UtilForTests.CreateFullBoardDescription("""
+        final var EXPECTED_BOARD= Util.CreateFullBoardDescription("""
                 I#########
                 """);
         // then
@@ -41,7 +41,7 @@ public class BoardClearLinesTests {
 
     @Test
     void shouldClear4Lines() {
-        final var gb = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+        final var gb = prepareBoard(Util.CreateFullBoardDescription("""
                 IIIIIIIIII
                 IIIIIIIIII
                 IIIIIIIIII
@@ -56,7 +56,7 @@ public class BoardClearLinesTests {
 
     @Test
     void shouldClearLinesEvenWithSeparationBetweenThem() {
-        final var gb = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+        final var gb = prepareBoard(Util.CreateFullBoardDescription("""
                 IIIIIIIIII
                 ###IIIII#I
                 IIIIIIIIII
@@ -87,7 +87,7 @@ public class BoardClearLinesTests {
                 IIIIIIIIII
                 IIIII#IIII
                 """;
-        final var FINAL_GRID = UtilForTests.CreateFullBoardDescription(
+        final var FINAL_GRID = Util.CreateFullBoardDescription(
                 """
                         ########I#
                         #######III
@@ -95,7 +95,7 @@ public class BoardClearLinesTests {
                         IIII###III
                         IIIII#IIII
                         """);
-        final var gb = prepareBoard(UtilForTests.CreateFullBoardDescription(INIT_BOARD));
+        final var gb = prepareBoard(Util.CreateFullBoardDescription(INIT_BOARD));
         // Act
         gb.tryClearLines();
         final var resultBoard = buildResultBoard(gb);
@@ -106,11 +106,11 @@ public class BoardClearLinesTests {
     @Test
     void testThatClearingLinesDoesNotAffectThePieces() {
         final var INIT_BOARD = "I#########\n".repeat(21) + "IIIIIIIIII";
-        final var FINAL_GRID = UtilForTests.CreateFullBoardDescription(
+        final var FINAL_GRID = Util.CreateFullBoardDescription(
                 """
                         ##########
                         """ + "I#########\n".repeat(21));
-        final var gb = prepareBoard(UtilForTests.CreateFullBoardDescription(INIT_BOARD));
+        final var gb = prepareBoard(Util.CreateFullBoardDescription(INIT_BOARD));
         // Act
         gb.tryClearLines();
         final var resultBoard = buildResultBoard(gb);

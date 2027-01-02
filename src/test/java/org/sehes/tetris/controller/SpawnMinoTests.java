@@ -65,21 +65,6 @@ class SpawnMinoTests {
         assertThat(currentTetrominoY()).isEqualTo(spawnY + 3);
     }
 
-    private void accumulateAndPutHold(int duration) {
-        // Act 1: Tick 900ms — almost enough for gravity, piece remains at spawn
-        gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(duration));
-
-        // Act 2: Swap/hold the piece
-        gameManager.handleInput(InputAction.HOLD);
-    }
-
-    private int currentTetrominoY() {
-        return latestSnapshot.get()
-                .currentTetromino()
-                .orElseThrow()
-                .getPositionY();
-    }
-
     @Test
     @DisplayName("Hold reset gravity timer after spawned held piece")
     void holdResetGravityTimerAfterSpawnedHeldPiece() {
@@ -106,4 +91,18 @@ class SpawnMinoTests {
                 .isEqualTo(spawnY);
     }
 
+    private void accumulateAndPutHold(int duration) {
+        // Act 1: Tick 900ms — almost enough for gravity, piece remains at spawn
+        gameManager.tickObserver().update(TimeUnit.MILLISECONDS.toNanos(duration));
+
+        // Act 2: Swap/hold the piece
+        gameManager.handleInput(InputAction.HOLD);
+    }
+
+    private int currentTetrominoY() {
+        return latestSnapshot.get()
+                .currentTetromino()
+                .orElseThrow()
+                .getPositionY();
+    }
 }

@@ -83,6 +83,7 @@ public class GameBoard {
 
     /**
      * try spawn new mino of given type on standard spawn Point
+     *
      * @param type one of the 7 mino types
      * @return true if spawn happen successful false otherwise
      */
@@ -224,14 +225,14 @@ public class GameBoard {
                 moveRowDown(row, writeRow);
                 writeRow--;
             } else {
-                    linesClearedCount++;
+                linesClearedCount++;
             }
         }
         lastActionSnapshot.linesCleared = linesClearedCount;
     }
 
     private void moveRowDown(int row, int writeRow) {
-        if(row != writeRow) {
+        if (row != writeRow) {
             System.arraycopy(board[row], 0, board[writeRow], 0, board[row].length);
             Arrays.fill(board[row], TetrominoType.NON);
         }
@@ -415,7 +416,6 @@ public class GameBoard {
      *
      * @param tetromino the tetromino you need to spawn
      */
-
     boolean trySpawnTetromino(final Tetromino tetromino) {
         if (tetrominoCurrentPositionValidCheck(tetromino)) {
             this.currentTetromino = tetromino;
@@ -437,6 +437,7 @@ public class GameBoard {
         final var posY = tetromino.getPositionY();
         return tetrominoPositionValidCheck(stateCord, posX, posY);
     }
+
     /**
      * Checks if the tetromino based on given coordinates and position(current or future) is in the boundaries and does not collide with any other pieces.
      *

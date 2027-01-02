@@ -4,12 +4,12 @@ import org.junit.jupiter.api.Test;
 import org.sehes.tetris.model.score.LockPieceEvent;
 import org.sehes.tetris.model.score.ScoreManager;
 import org.sehes.tetris.model.score.TSpin;
-import org.sehes.tetris.testUtil.UtilForTests;
+import org.sehes.tetris.testUtil.Util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.sehes.tetris.model.MinoSpawn.SpawnedTetromino;
 import static org.sehes.tetris.model.MinoSpawn.spawnT;
-import static org.sehes.tetris.testUtil.UtilForTests.prepareBoard;
+import static org.sehes.tetris.testUtil.Util.prepareBoard;
 
 class TSpinsLogicTests {
 
@@ -25,7 +25,7 @@ class TSpinsLogicTests {
      *
      * Therefore, the rotation leaves one front and two back corners filled: a MINI T-spin.
      */
-    private static final String T_SPIN_BOARD = UtilForTests.CreateFullBoardDescription("""
+    private static final String T_SPIN_BOARD = Util.CreateFullBoardDescription("""
             ###II#####
             I###I#####
             II#II#####""");
@@ -57,7 +57,7 @@ class TSpinsLogicTests {
 
     @Test
     void testScoreTSpinFullSingle() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 II#II#####
                 I###I#####
                 II#IIIIIII
@@ -72,7 +72,7 @@ class TSpinsLogicTests {
 
     @Test
     void testScoreTSpinFullDouble() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 II#II#####
                 I###IIIIII
                 II#IIIIIII
@@ -87,7 +87,7 @@ class TSpinsLogicTests {
 
     @Test
     void testScoreTSpinFullTriple() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 ########I#
                 ########II
                 #########I
@@ -114,7 +114,7 @@ class TSpinsLogicTests {
 
     @Test
     void testScoreTSpinMiniSingle() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 ###II#####
                 I###IIIIII
                 II#II#####""");
@@ -128,7 +128,7 @@ class TSpinsLogicTests {
 
     @Test
     void testScoreTSpinMiniDouble() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 ########II
                 #######III
                 #########I
@@ -146,7 +146,7 @@ class TSpinsLogicTests {
 
     @Test
     void testTSpinWallKickTypeNoTSpinResult() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 ####I#####
                 ####I#####
                 #I##I#####
@@ -165,7 +165,7 @@ class TSpinsLogicTests {
         // 1 front corner (2,19) and 2 back corners (0,19), (0,21) are occupied (total 3).
         // Front corner (2,21) is empty. Under normal rules, 1 front + 2 back = MINI.
         // But because of the (-1, 2) Test 5 kick, it is promoted to FULL (T-Spin Double = 1200).
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 II##IIIIII
                 I###IIIIII
                 I#IIIIIIII
@@ -181,7 +181,7 @@ class TSpinsLogicTests {
 
     @Test
     void testNormalRotationInEmptySpace_returnsNone() {
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 ##########
                 ##########
                 ##########
@@ -197,7 +197,7 @@ class TSpinsLogicTests {
     void testTSpinStayIfHardDropWithoutMove() {
         //arrange
         final ScoreManager scoreMgr = new ScoreManager();
-        final var board = UtilForTests.CreateFullBoardDescription("""
+        final var board = Util.CreateFullBoardDescription("""
                 II#II#####
                 I###I#####
                 II#IIIIIII

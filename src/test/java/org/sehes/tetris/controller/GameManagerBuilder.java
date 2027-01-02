@@ -10,7 +10,7 @@ import org.sehes.tetris.model.level.LevelManager;
 import org.sehes.tetris.model.score.ScoreEvent;
 import org.sehes.tetris.model.score.ScoreMessenger;
 import org.sehes.tetris.testUtil.SpecificPieceGenerator;
-import org.sehes.tetris.testUtil.UtilForTests;
+import org.sehes.tetris.testUtil.Util;
 import org.sehes.tetris.view.Rendering;
 
 import java.util.function.Supplier;
@@ -67,12 +67,12 @@ class GameManagerBuilder {
     }
 
     GameManagerBuilder setGameBoardSupplier(String boardDescription) {
-        this.gameBoardSupplier = () -> UtilForTests.prepareBoard(boardDescription);
+        this.gameBoardSupplier = () -> Util.prepareBoard(boardDescription);
         return this;
     }
 
-    GameManagerBuilder setBoardBottomRows(String filledBoardPart) {
-        return setGameBoardSupplier(UtilForTests.CreateFullBoardDescription(filledBoardPart));
+    GameManagerBuilder setBoardBottomRows(String filledBoardPartDescription) {
+        return setGameBoardSupplier(Util.CreateFullBoardDescription(filledBoardPartDescription));
     }
 
     GameManagerBuilder addScoreObserver(Observer<ScoreEvent> observer) {
