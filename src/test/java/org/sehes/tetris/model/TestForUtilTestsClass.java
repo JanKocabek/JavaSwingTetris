@@ -1,7 +1,7 @@
 package org.sehes.tetris.model;
 
 import org.junit.jupiter.api.Test;
-import org.sehes.tetris.testUtil.UtilForTests;
+import org.sehes.tetris.testUtil.Util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -11,13 +11,13 @@ class TestForUtilTestsClass {
 
     @Test
     void boardEmptyLine_generatesCorrectLineWithNewline() {
-        String result = UtilForTests.boardEmptyLine(5);
+        String result = Util.boardEmptyLine(5);
         assertEquals("#####\n", result, "Should generate 5 hashtags followed by a newline");
     }
 
     @Test
     void boardEmptyLine_handlesZeroLength() {
-        String result = UtilForTests.boardEmptyLine(0);
+        String result = Util.boardEmptyLine(0);
         assertEquals("\n", result, "Should generate only a newline if size is 0");
     }
 
@@ -37,7 +37,7 @@ class TestForUtilTestsClass {
                 ###II###
                 II#II###""";
 
-        String result = UtilForTests.CreateFullBoardDescription(filledPart, 4, 8);
+        String result = Util.CreateFullBoardDescription(filledPart, 4, 8);
 
         assertEquals(expected, result, "Should pad exactly 2 empty rows at the top");
     }
@@ -51,7 +51,7 @@ class TestForUtilTestsClass {
                 ###""";
 
         // We want exactly 3 rows. It should add 0 empty rows.
-        String result = UtilForTests.CreateFullBoardDescription(filledPart, 3, 3);
+        String result = Util.CreateFullBoardDescription(filledPart, 3, 3);
 
         assertEquals(filledPart, result, "Should return the exact same string if no padding is needed");
     }
@@ -66,7 +66,7 @@ class TestForUtilTestsClass {
                 ###""";
 
         // Target is 2 rows. Math.max(0, -2) should prevent a crash and add 0 rows.
-        String result = UtilForTests.CreateFullBoardDescription(filledPart, 2, 3);
+        String result = Util.CreateFullBoardDescription(filledPart, 2, 3);
 
         assertEquals(filledPart, result, "Should gracefully return the original board without throwing an exception");
     }
@@ -81,7 +81,7 @@ class TestForUtilTestsClass {
                 ###
                 """;
 
-        String result = UtilForTests.CreateFullBoardDescription(filledPart, 2, 3);
+        String result = Util.CreateFullBoardDescription(filledPart, 2, 3);
 
         assertEquals(expected, result, "Should return a completely empty board of the target dimensions");
     }

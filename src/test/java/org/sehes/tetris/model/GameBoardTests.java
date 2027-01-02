@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.sehes.tetris.config.GameParameters;
 import org.sehes.tetris.model.generator.PieceGenerator;
 import org.sehes.tetris.model.generator.RandomPieceGenerator;
-import org.sehes.tetris.testUtil.UtilForTests;
+import org.sehes.tetris.testUtil.Util;
 
 import java.util.List;
 
@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.sehes.tetris.model.MinoSpawn.spawn;
-import static org.sehes.tetris.testUtil.UtilForTests.prepareBoard;
-import static org.sehes.tetris.testUtil.UtilForTests.printBoardState;
+import static org.sehes.tetris.testUtil.Util.prepareBoard;
+import static org.sehes.tetris.testUtil.Util.printBoardState;
 
 class GameBoardTests {
 
@@ -317,7 +317,7 @@ class GameBoardTests {
         @Test
         void testImpossibleRotation_T() {
             // 6 lines → getFullBoard prepends 22-6=16 empty rows → lines become rows 16-21
-            final GameBoard localBoard = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+            final GameBoard localBoard = prepareBoard(Util.CreateFullBoardDescription("""
                     ###I######
                     ##########
                     ###II#####
@@ -355,7 +355,7 @@ class GameBoardTests {
         @Test
         void testImpossibleRotation_I() {
             // 13 lines → getFullBoard prepends 22-13=9 empty rows → lines become rows 9-21
-            final GameBoard localBoard = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+            final GameBoard localBoard = prepareBoard(Util.CreateFullBoardDescription("""
                     IIIIIIIIII
                     ##########
                     ##########
@@ -398,7 +398,7 @@ class GameBoardTests {
         @Test
         void testWallKicks_T() {
             // given
-            gameBoard = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+            gameBoard = prepareBoard(Util.CreateFullBoardDescription("""
                     II##II####
                     I###II####
                     II##I#####
@@ -416,7 +416,7 @@ class GameBoardTests {
         @Test
         void testWallKicks_T2() {
             //given
-            gameBoard = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+            gameBoard = prepareBoard(Util.CreateFullBoardDescription("""
                     II##II####
                     I###II####
                     I#III#####
@@ -451,7 +451,7 @@ class GameBoardTests {
         @Test
         void testWallKicks_L() {
             //given
-            gameBoard = prepareBoard(UtilForTests.CreateFullBoardDescription("""
+            gameBoard = prepareBoard(Util.CreateFullBoardDescription("""
                     II##II####
                     I###II####
                     II##I#####

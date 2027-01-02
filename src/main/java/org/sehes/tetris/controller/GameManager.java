@@ -230,6 +230,7 @@ public class GameManager implements InputHandler {
     private void lockClearAndScorePiece() {
         gameBoard.lockTetrominoInPlace();
         gameBoard.tryClearLines();
+        isDirty.set(true);
         final var lastAction = gameBoard.getLastAction();
         try {
             notifyLockingEvent(lastAction.tSpin(), lastAction.linesCleared(), levelManager.getLevel());

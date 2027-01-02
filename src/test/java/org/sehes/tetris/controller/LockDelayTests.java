@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 
 class LockDelayTests {
-    LockDelay lockDelay;
+    private LockDelay lockDelay;
 
     @BeforeEach
     void setUp() {

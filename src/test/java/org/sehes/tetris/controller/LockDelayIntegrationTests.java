@@ -20,7 +20,6 @@ import org.sehes.tetris.model.score.LockPieceEvent;
 import org.sehes.tetris.model.score.ScoreEvent;
 import org.sehes.tetris.view.Rendering;
 
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,9 +29,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class LockDelayIntegrationTests {
-    private static final int TICK_MS = 16;
-    private static final double TICK_S = (double) TICK_MS / 1000;
-    private static final long TICK_NANO = TimeUnit.MILLISECONDS.toNanos(TICK_MS);
     private static final int MAX_GROUNDING_TICKS = 3000;
     private GameManagerBuilder builder;
     private GameManager gameManager;
@@ -80,7 +76,7 @@ class LockDelayIntegrationTests {
             assertThat(gameSnapshotList.getFirst().lockTime()).isNull();
             assertThat(latestSnapshot.get().currentTetromino()).contains(firstMino);
             assertThat(latestSnapshot.get().currentTetromino().orElseThrow().getPositionY()).isEqualTo(GameParameters.ROWS - 1);
-            assertThat(latestSnapshot.get().lockTime()).isLessThanOrEqualTo(TICK_S);
+            assertThat(latestSnapshot.get().lockTime()).isLessThanOrEqualTo(GMHelper.TICK_S);
         }
 
         @Test
@@ -107,7 +103,7 @@ class LockDelayIntegrationTests {
             final var groundedMino = latestSnapshot.get().currentTetromino().orElseThrow();
             runTickNTimes(30);
             //assert
-            assertThat(latestSnapshot.get().lockTime()).isCloseTo(31 * TICK_S, within(1e-9));
+            assertThat(latestSnapshot.get().lockTime()).isCloseTo(31 * GMHelper.TICK_S, within(1e-9));
             assertThat(latestSnapshot.get().currentTetromino()).contains(groundedMino);
             verify(scoreObserver, never()).update(isA(LockPieceEvent.class));
             // 31 ticks are 496 ms; the 32nd tick reaches 512 ms and locks the piece.
@@ -124,7 +120,7 @@ class LockDelayIntegrationTests {
             final var groundedMino = latestSnapshot.get().currentTetromino().orElseThrow();
             runTickNTimes(30);
             //assert
-            assertThat(latestSnapshot.get().lockTime()).isCloseTo(31 * TICK_S, within(1e-9));
+            assertThat(latestSnapshot.get().lockTime()).isCloseTo(31 * GMHelper.TICK_S, within(1e-9));
             assertThat(latestSnapshot.get().currentTetromino()).contains(groundedMino);
             verify(scoreObserver, never()).update(isA(LockPieceEvent.class));
             // 31 ticks are 496 ms; the 32nd tick reaches 512 ms and locks the piece.
@@ -183,7 +179,7 @@ class LockDelayIntegrationTests {
             final var ticksAfter15th = 10;
             final var ticksAfter16th = 12;
             final var TO_SEC = 1000;
-            final var expectedLockedTime = (double) ((ticksAfter15th + ticksAfter16th) * TICK_MS) / TO_SEC;
+            final var expectedLockedTime = (double) ((ticksAfter15th + ticksAfter16th) * GMHelper.TICK_MS) / TO_SEC;
             //act
             moveToBottom();
             for (int i = 0; i < 7; i++) {
@@ -267,9 +263,9 @@ class LockDelayIntegrationTests {
             //assert
             assertThat(distanceOffStack).isGreaterThan(0);
             assertThat(lastSnapshot.ghostDistance()).isZero();
-            assertThat(droppedLockTime).isCloseTo(tickStayDropped * TICK_S, within(1e-9));
+            assertThat(droppedLockTime).isCloseTo(tickStayDropped * GMHelper.TICK_S, within(1e-9));
             assertThat(timeAfterMoveToSpace).isNull();
-            assertThat(lastLockDealyTime).isEqualTo(TICK_S);
+            assertThat(lastLockDealyTime).isEqualTo(GMHelper.TICK_S);
         }
     }
 
@@ -303,7 +299,7 @@ class LockDelayIntegrationTests {
     }
 
     private void tick() {
-        gameManager.tickObserver().update(TICK_NANO);
+        gameManager.tickObserver().update(GMHelper.TICK_NANO);
     }
 
     private void moveToBottom() {

@@ -6,7 +6,7 @@ import org.sehes.tetris.model.*;
 import java.util.List;
 
 
-public final class UtilForTests {
+public final class Util {
 
     public static void printBoardState(BoardView boardView, Tetromino tetromino) {
         final char TETROMINO = 'T';
@@ -99,7 +99,7 @@ public final class UtilForTests {
         return CreateFullBoardDescription(filledBoardPart, GameParameters.ROWS, GameParameters.COLUMNS);
     }
 
-    private UtilForTests() {
+    private Util() {
     }
 }
 
